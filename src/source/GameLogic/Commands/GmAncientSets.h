@@ -112,7 +112,8 @@ public:
 
     // "ancset <set>" was sent: its pieces are the next ones to come.
     void Asked(int set);
-    // The server refused the oldest "ancset" (no such set): it sends no pieces for it.
+    // The server refused the oldest "ancset" (no such set, or it failed): no more pieces come for it, and any it
+    // already sent are dropped.
     void Refused();
 
     const std::vector<Set>& Sets() const { return m_sets; }
