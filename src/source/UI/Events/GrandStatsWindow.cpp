@@ -421,6 +421,8 @@ void mu::ui::window::CGrandStatsWindow::BindRmlModel(Rml::DataModelConstructor& 
     c.Bind("head_stat", &model.headStat);
     c.Bind("head_invested", &model.headInvested);
     c.Bind("head_add", &model.headAdd);
+    // The RML names rows[0] .. rows[4]: keep all five there from the start, so no lookup misses before the first answer.
+    model.rows.resize(Stats::StatCount);
     c.Bind("rows", &model.rows);
     for (int i = 0; i < Stats::StatCount; ++i)
         c.Bind(AddFieldNames[static_cast<size_t>(i)], &(model.*AddFields[static_cast<size_t>(i)]));
@@ -491,6 +493,7 @@ void mu::ui::window::CGrandStatsWindow::SyncContent()
     updated.title = MakeLine(I18N::Game::GrandStatsTitle, WINDOW_WIDTH, true);
     updated.shopLabel = MakeLine(I18N::Game::GrandStatsShop, SHOP_BUTTON_WIDTH, true);
     updated.hasInfo = state.HasInfo();
+    updated.rows.resize(Stats::StatCount);
     if (updated.hasInfo)
     {
         const auto& info = state.GetInfo();
@@ -508,8 +511,8 @@ void mu::ui::window::CGrandStatsWindow::SyncContent()
         updated.headInvested = MakeLine(I18N::Game::GrandStatsHeadInvested, INVESTED_WIDTH);
         updated.headAdd = MakeLine(I18N::Game::GrandStatsHeadAdd, CONTENT_WIDTH - STAT_NAME_WIDTH - INVESTED_WIDTH);
         for (int i = 0; i < Stats::StatCount; ++i)
-            updated.rows.push_back({MakeLine(StatName(i), STAT_NAME_WIDTH),
-                                    MakeLine(Thousands(info.invested[static_cast<size_t>(i)]), INVESTED_WIDTH, true)});
+            updated.rows[static_cast<size_t>(i)] = {MakeLine(StatName(i), STAT_NAME_WIDTH),
+                                                    MakeLine(Thousands(info.invested[static_cast<size_t>(i)]), INVESTED_WIDTH, true)};
         updated.plus100Label = MakeLine(L"+100", SMALL_BUTTON_WIDTH, true);
         updated.plus1000Label = MakeLine(L"+1000", WIDE_BUTTON_WIDTH, true);
         updated.allLabel = MakeLine(I18N::Game::GrandStatsAll, SMALL_BUTTON_WIDTH, true);
