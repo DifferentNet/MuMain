@@ -5,6 +5,8 @@
 #include <string>
 #include <vector>
 
+#include "GameLogic/Commands/GmAncientSets.h"
+
 // The game master panel's data (the GM window, key Y).
 //
 // Our server's add-on (MU Moldova, GmPanel) answers one hidden chat command, "/gm <request>", for characters of
@@ -31,6 +33,10 @@
 //      the Dinorant's, r Fenrir's); the index is its bit in "/gm mk"'s mask
 //   "#GMI|a|index|discriminator|bonus levels|set name"   an ancient set (index from 1; bonus levels "1,2": +5, +10)
 //   "#GMI.|"
+// The Items tab's mode Ancient (admins only), for "/gm ancsets" and "/gm ancset <index>" (GmAncientSets.h):
+//   "#GMS0|n", "#GMS|index|set name|top 0/1|class mask|pieces", "#GMS.|"   the ancient sets
+//   "#GMSP|piece|group|number|set type|max level|skill 0/1|luck 0/1|option max level|bonus levels", "#GMS.|"
+//     a set's pieces; "/gm mkset ..." makes the picked ones
 // The Character tab (phase 4, admins only), for "/gm char <name>" and "/gm inv <name>":
 //   "#GMC0|name|account|where|class number|class name|level|max level|resets|reset limit|free points|zen|max zen|
 //     pk state|pk count|map|map name|x|y"   (where: g selected in game, a the account online otherwise, o offline;
@@ -346,6 +352,10 @@ public:
     int CharacterVersion() const { return m_characterVersion; }
     const CharacterItems& Inventory() const { return m_inventory; }
     int InventoryVersion() const { return m_inventoryVersion; }
+    // The answers to "ancsets" and "ancset".
+    const AncientSets::Lines& Ancient() const { return m_ancient; }
+    // Sends "/gm ancset <set>" and waits for its pieces.
+    void AskAncientSet(int set);
 
     // The answer to the last action, and a count of them, so a window notices a new one.
     const Result& LastResult() const { return m_result; }
@@ -391,6 +401,8 @@ private:
     CharacterItems m_inventoryIncoming;
     bool m_inventoryReceiving = false;
     int m_inventoryVersion = 0;
+
+    AncientSets::Lines m_ancient;
 
     Result m_result;
     int m_resultVersion = 0;

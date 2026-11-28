@@ -16697,6 +16697,63 @@
   <data name="GmPanelRowPing" xml:space="preserve">
     <value>  %d мс</value>
   </data>
+  <data name="GmPanelModeAncient" xml:space="preserve">
+    <value>Древние</value>
+  </data>
+  <data name="GmPanelAncClass" xml:space="preserve">
+    <value>Класс</value>
+  </data>
+  <data name="GmPanelAncClassAll" xml:space="preserve">
+    <value>Все</value>
+  </data>
+  <data name="GmPanelAncClassDw" xml:space="preserve">
+    <value>ДВ</value>
+  </data>
+  <data name="GmPanelAncClassDk" xml:space="preserve">
+    <value>ДК</value>
+  </data>
+  <data name="GmPanelAncClassElf" xml:space="preserve">
+    <value>Эльф</value>
+  </data>
+  <data name="GmPanelAncClassMg" xml:space="preserve">
+    <value>МГ</value>
+  </data>
+  <data name="GmPanelAncClassDl" xml:space="preserve">
+    <value>ДЛ</value>
+  </data>
+  <data name="GmPanelAncClassOther" xml:space="preserve">
+    <value>другие</value>
+  </data>
+  <data name="GmPanelAncTop" xml:space="preserve">
+    <value>Топ</value>
+  </data>
+  <data name="GmPanelAncRowLine" xml:space="preserve">
+    <value>%ls, вещей: %d</value>
+  </data>
+  <data name="GmPanelAncSets" xml:space="preserve">
+    <value>Сетов: %d</value>
+  </data>
+  <data name="GmPanelAncNoSets" xml:space="preserve">
+    <value>Нет сетов для этого класса</value>
+  </data>
+  <data name="GmPanelAncBack" xml:space="preserve">
+    <value>Назад</value>
+  </data>
+  <data name="GmPanelAncPicked" xml:space="preserve">
+    <value>Выбрано %d из %d (клик по вещи)</value>
+  </data>
+  <data name="GmPanelAncBonus" xml:space="preserve">
+    <value>Бонус</value>
+  </data>
+  <data name="GmPanelAncWhole" xml:space="preserve">
+    <value>Весь сет</value>
+  </data>
+  <data name="GmPanelAncWhat" xml:space="preserve">
+    <value>%ls +%d, %d из %d вещей</value>
+  </data>
+  <data name="GmPanelAncMakeTitle" xml:space="preserve">
+    <value>Создать %ls: %d из %d вещей</value>
+  </data>
   <data name="SkillDamageWithMaxDD" xml:space="preserve">
     <value>Урон навыка: %d%% (макс. %d%%)</value>
   </data>

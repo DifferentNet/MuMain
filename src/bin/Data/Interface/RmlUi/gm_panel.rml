@@ -19,11 +19,15 @@
 	       actions). Events: the list, the picked one, start / skip / end / refresh. Monsters: the search field
 	       and Find, the list (one line a monster), the picked one and two hints, how many, spawn and clear.
 	       Tier Map runs: the list, the picked run, end / skip / refresh, and a name whose runs of today come back.
-	       Items: catalog / item / saved. Catalog: the group step, the search field and Find, a hint, the list (one
+	       Items: catalog / item / saved / ancient. Catalog: the group step, the search field and Find, a hint, the list (one
 	       line an item, a click opens it). Item: the icon (#gm_item_icon; #gm_items over the panel shows the 3D
 	       item there, its tooltip shows while hovered) and three lines; the steps (level, the option's kind,
 	       the option, the ancient set: a label, < value >); luck, skill and the count; the extras (a click
-	       switches one); the durability, Create and Save. Saved: the list, open and delete.
+	       switches one); the durability, Create and Save. Saved: the list, open and delete. Ancient: the class
+	       step and the list of sets (a click opens one); an open set: Back and its two lines, how many pieces are
+	       picked, the pieces (#gm_anc_pane: a cell a piece, a click picks it or leaves it out; #gm_items shows the
+	       3D piece over its .gm-anc-icon, gm-piece its index, and its tooltip while hovered), the steps (level,
+	       option, bonus), whole set / luck / skill, and Create.
 	       Character: editor / items; the name field and Open; the character's two lines. Editor: the values typed in
 	       pairs (level, resets, points, command, the stats, zen), the steps (PK, class, move to), Save and Refresh.
 	       Items: the picked item's icon (#gm_char_icon, drawn through #gm_items as the Items tab's; its tooltip while
@@ -194,7 +198,7 @@
 
 			<div class="gm-page" data-if="tab == 4">
 				<div class="gm-bar">
-					<div class="gm-btn gm-btn-third" data-for="b : modes" data-class-on="b.on" data-event-click="gm_mode(b.id)">
+					<div class="gm-btn gm-btn-quarter" data-for="b : modes" data-class-on="b.on" data-event-click="gm_mode(b.id)">
 						<span class="gm-btn-label" data-style-font-size="b.label.text_px + 'px'">{{b.label.text}}</span>
 					</div>
 				</div>
@@ -204,6 +208,24 @@
 						<span class="gm-item-name" data-style-font-size="item_name.text_px + 'px'">{{item_name.text}}&#160;</span>
 						<span class="gm-item-line" data-style-font-size="item_line.text_px + 'px'">{{item_line.text}}&#160;</span>
 						<span class="gm-item-line" data-style-font-size="item_hint.text_px + 'px'">{{item_hint.text}}&#160;</span>
+					</div>
+				</div>
+				<div class="gm-bar gm-anc-head" data-if="mode == 3 &amp;&amp; anc_open">
+					<div class="gm-btn gm-btn-quarter" data-event-click="gm_action(anc_back.id)">
+						<span class="gm-btn-label" data-style-font-size="anc_back.label.text_px + 'px'">{{anc_back.label.text}}</span>
+					</div>
+					<div class="gm-anc-lines">
+						<span class="gm-item-name" data-style-font-size="anc_name.text_px + 'px'">{{anc_name.text}}&#160;</span>
+						<span class="gm-item-line" data-style-font-size="anc_line.text_px + 'px'">{{anc_line.text}}&#160;</span>
+					</div>
+				</div>
+				<span class="gm-info" data-if="mode == 3 &amp;&amp; anc_open" data-style-font-size="anc_picked.text_px + 'px'">{{anc_picked.text}}&#160;</span>
+				<div class="gm-anc-box" data-if="mode == 3 &amp;&amp; anc_open">
+					<div id="gm_anc_pane" class="gm-anc-pane scroll-pane">
+						<div class="gm-anc-piece" data-for="p : pieces" data-class-picked="p.picked" data-event-click="gm_row(p.index)">
+							<div class="gm-anc-icon" data-attr-gm-piece="p.index"></div>
+							<div class="gm-anc-check"></div>
+						</div>
 					</div>
 				</div>
 				<div class="gm-bar gm-step" data-for="s : steps">
@@ -235,12 +257,18 @@
 					<input id="gm_item_count" type="text" class="text-field text-field--numeric gm-field gm-num-field" maxlength="2"
 					       data-value="item_count_text" data-style-font-size="field_px + 'px'" data-event-keydown="gm_field_key"/>
 				</div>
-				<span class="gm-info" data-style-font-size="list_info.text_px + 'px'">{{list_info.text}}&#160;</span>
-				<div class="gm-list-box" data-class-gm-list-items="mode == 0" data-class-gm-list-extras="mode == 1"
-				     data-class-gm-list-saved="mode == 2">
+				<div class="gm-bar" data-if="mode == 3 &amp;&amp; anc_open">
+					<div class="gm-btn gm-btn-third" data-for="b : toggles" data-class-on="b.on" data-class-off="b.off"
+					     data-event-click="gm_action(b.id)">
+						<span class="gm-btn-label" data-style-font-size="b.label.text_px + 'px'">{{b.label.text}}</span>
+					</div>
+				</div>
+				<span class="gm-info" data-if="mode != 3 || !anc_open" data-style-font-size="list_info.text_px + 'px'">{{list_info.text}}&#160;</span>
+				<div class="gm-list-box" data-if="mode != 3 || !anc_open" data-class-gm-list-items="mode == 0"
+				     data-class-gm-list-extras="mode == 1" data-class-gm-list-saved="mode == 2" data-class-gm-list-ancsets="mode == 3">
 					<div class="gm-list scroll-pane">
-						<div class="gm-row" data-for="r : rows" data-class-gm-row-single="mode != 2" data-class-selected="r.selected"
-						     data-class-dim="r.dim" data-event-click="gm_row(r.index)">
+						<div class="gm-row" data-for="r : rows" data-class-gm-row-single="mode == 0 || mode == 1" data-class-selected="r.selected"
+						     data-class-dim="r.dim" data-class-live="r.live" data-event-click="gm_row(r.index)">
 							<span class="gm-row-title" data-style-font-size="r.title.text_px + 'px'">{{r.title.text}}</span>
 							<span class="gm-row-detail" data-style-font-size="r.detail.text_px + 'px'">{{r.detail.text}}</span>
 						</div>
@@ -255,6 +283,11 @@
 					</div>
 				</div>
 				<div class="gm-bar gm-grid" data-if="mode == 2">
+					<div class="gm-btn gm-btn-half" data-for="b : actions" data-class-off="b.off" data-event-click="gm_action(b.id)">
+						<span class="gm-btn-label" data-style-font-size="b.label.text_px + 'px'">{{b.label.text}}</span>
+					</div>
+				</div>
+				<div class="gm-bar gm-anc-make" data-if="mode == 3 &amp;&amp; anc_open">
 					<div class="gm-btn gm-btn-half" data-for="b : actions" data-class-off="b.off" data-event-click="gm_action(b.id)">
 						<span class="gm-btn-label" data-style-font-size="b.label.text_px + 'px'">{{b.label.text}}</span>
 					</div>

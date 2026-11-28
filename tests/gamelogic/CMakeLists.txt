@@ -320,3 +320,12 @@ mu_add_test(
     LINK_LIBS
         MuClient
 )
+
+# The GM panel's ancient sets (GameLogic/Commands/GmAncientSets): the server's lines, the queue of asked sets, the
+# class filter, the limits of the picked pieces and how one choice fits each piece.
+mu_add_test(
+    NAME test_gm_ancient_sets
+    SOURCES
+        test_gm_ancient_sets.cpp
+        ${CMAKE_SOURCE_DIR}/src/source/GameLogic/Commands/GmAncientSets.cpp
+)

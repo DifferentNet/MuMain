@@ -17060,6 +17060,63 @@
   <data name="GmPanelRowPing" xml:space="preserve">
     <value>  %d ms</value>
   </data>
+  <data name="GmPanelModeAncient" xml:space="preserve">
+    <value>Ancient</value>
+  </data>
+  <data name="GmPanelAncClass" xml:space="preserve">
+    <value>Class</value>
+  </data>
+  <data name="GmPanelAncClassAll" xml:space="preserve">
+    <value>All</value>
+  </data>
+  <data name="GmPanelAncClassDw" xml:space="preserve">
+    <value>DW</value>
+  </data>
+  <data name="GmPanelAncClassDk" xml:space="preserve">
+    <value>DK</value>
+  </data>
+  <data name="GmPanelAncClassElf" xml:space="preserve">
+    <value>Elf</value>
+  </data>
+  <data name="GmPanelAncClassMg" xml:space="preserve">
+    <value>MG</value>
+  </data>
+  <data name="GmPanelAncClassDl" xml:space="preserve">
+    <value>DL</value>
+  </data>
+  <data name="GmPanelAncClassOther" xml:space="preserve">
+    <value>other</value>
+  </data>
+  <data name="GmPanelAncTop" xml:space="preserve">
+    <value>Top</value>
+  </data>
+  <data name="GmPanelAncRowLine" xml:space="preserve">
+    <value>%ls, %d pieces</value>
+  </data>
+  <data name="GmPanelAncSets" xml:space="preserve">
+    <value>Sets: %d</value>
+  </data>
+  <data name="GmPanelAncNoSets" xml:space="preserve">
+    <value>No sets for this class</value>
+  </data>
+  <data name="GmPanelAncBack" xml:space="preserve">
+    <value>Back</value>
+  </data>
+  <data name="GmPanelAncPicked" xml:space="preserve">
+    <value>Picked %d of %d (click a piece)</value>
+  </data>
+  <data name="GmPanelAncBonus" xml:space="preserve">
+    <value>Bonus</value>
+  </data>
+  <data name="GmPanelAncWhole" xml:space="preserve">
+    <value>Whole set</value>
+  </data>
+  <data name="GmPanelAncWhat" xml:space="preserve">
+    <value>%ls +%d, %d of %d pieces</value>
+  </data>
+  <data name="GmPanelAncMakeTitle" xml:space="preserve">
+    <value>Make %ls: %d of %d pieces</value>
+  </data>
   <data name="SkillDamageWithMaxDD" xml:space="preserve">
     <value>Skill Damage: %d%% (max %d%%)</value>
   </data>

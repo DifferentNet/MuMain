@@ -34,6 +34,10 @@
 
 #include "UI/Inventory/ItemMng.h"
 
+// GmAncientSets.h checks pieces against copies of these (it stays free of the game headers for its test).
+static_assert(GameLogic::GmPanel::AncientSets::ItemGroupCount == MAX_ITEM_TYPE);
+static_assert(GameLogic::GmPanel::AncientSets::ItemNumberCount == MAX_ITEM_INDEX);
+
 #include <algorithm>
 #include <array>
 #include <bit>
@@ -51,6 +55,7 @@
 using namespace SEASON3B;
 using namespace mu::ui::window;
 using GameLogic::GmPanel::Panel;
+namespace Anc = GameLogic::GmPanel::AncientSets;
 
 namespace
 {
@@ -569,6 +574,14 @@ void mu::ui::window::CGmPanelWindow::RequestCurrent()
         // What the item being made can have, unless the server said it already (its answer doesn't change).
         if (m_itMode == IT_MAKE && m_draft.Picked() && !panel.Item().Is(m_draft.Group, m_draft.Number))
             panel.Send(L"iteminfo " + std::to_wstring(m_draft.Group) + L" " + std::to_wstring(m_draft.Number));
+        // The ancient sets (once), and the open set's pieces unless they came.
+        if (m_itMode == IT_ANCIENT)
+        {
+            if (!panel.Ancient().SetsReceived())
+                panel.Send(L"ancsets");
+            if (m_ancSet > 0 && !AncientReady())
+                panel.AskAncientSet(m_ancSet);
+        }
     }
     else if (m_tab == TAB_CHARACTER)
     {
@@ -622,7 +635,7 @@ void mu::ui::window::CGmPanelWindow::SwitchMode(int mode)
     }
     else if (m_tab == TAB_ITEMS)
     {
-        if (mode < IT_CATALOG || mode > IT_SAVED)
+        if (mode < IT_CATALOG || mode > IT_ANCIENT)
             return;
         m_itMode = mode;
     }
@@ -1025,6 +1038,10 @@ void mu::ui::window::CGmPanelWindow::PickRow(int row)
             ToggleExtra(row);
         else if (m_itMode == IT_SAVED)
             m_savedSelected = row;
+        else if (m_itMode == IT_ANCIENT && m_ancSet == 0 && index < m_ancRowSets.size())
+            OpenAncientSet(m_ancRowSets[index]);
+        else if (m_itMode == IT_ANCIENT && m_ancSet > 0 && AncientReady() && index < panel.Ancient().Pieces().size())
+            m_ancMask ^= 1 << row;
         return;
     }
 
@@ -1164,6 +1181,28 @@ bool mu::ui::window::CGmPanelWindow::Render()
     }
 
     Rml::ElementDocument* document = m_RmlView.Document();
+    // Items, mode Ancient: the hovered piece's tooltip, while the pieces' pane shows its icon.
+    Rml::Element* pane = GetField("gm_anc_pane");
+    Rml::Vector2f paneOffset;
+    Rml::Vector2f paneSize;
+    if (document != nullptr && m_tab == TAB_ITEMS && m_itMode == IT_ANCIENT && !m_ancItems.empty() && pane != nullptr
+        && UI::RmlBridge::DrawnBox(*pane, Rml::BoxArea::Border, paneOffset, paneSize))
+    {
+        Rml::ElementList icons;
+        document->QuerySelectorAll(icons, ".gm-anc-icon");
+        for (Rml::Element* icon : icons)
+        {
+            if (!icon->IsPseudoClassSet("hover"))
+                continue;
+            const int index = icon->GetAttribute<int>("gm-piece", -1);
+            if (index >= 0 && index < static_cast<int>(m_ancItems.size()) && UI::RmlBridge::DrawnBox(*icon, Rml::BoxArea::Border, offset, size)
+                && offset.y >= paneOffset.y && offset.y + size.y <= paneOffset.y + paneSize.y)
+                ::RenderItemInfoAtPx(offset.x + size.x / 2.f, offset.y + size.y, m_ancItems[static_cast<size_t>(index)].get(), false);
+            break;
+        }
+        return true;
+    }
+
     if (document == nullptr || m_tab != TAB_CHARACTER || m_chMode != CH_ITEMS || m_invSeenVersion != Panel().InventoryVersion())
         return true;
     Rml::ElementList rows;
@@ -1218,6 +1257,11 @@ void mu::ui::window::CGmPanelWindow::BindRmlModel(Rml::DataModelConstructor& c, 
     stepType.RegisterMember("down_off", &GmPanelStep::downOff);
     stepType.RegisterMember("up_off", &GmPanelStep::upOff);
     c.RegisterArray<std::vector<GmPanelStep>>();
+
+    auto pieceType = c.RegisterStruct<GmPanelPiece>();
+    pieceType.RegisterMember("index", &GmPanelPiece::index);
+    pieceType.RegisterMember("picked", &GmPanelPiece::picked);
+    c.RegisterArray<std::vector<GmPanelPiece>>();
 
     auto charLabelsType = c.RegisterStruct<GmPanelCharLabels>();
     charLabelsType.RegisterMember("lv", &GmPanelCharLabels::lv);
@@ -1281,6 +1325,12 @@ void mu::ui::window::CGmPanelWindow::BindRmlModel(Rml::DataModelConstructor& c, 
     c.Bind("item_search_text", &model.itemSearchText);
     c.Bind("item_count_text", &model.itemCountText);
     c.Bind("item_dur_text", &model.itemDurText);
+    c.Bind("anc_open", &model.ancOpen);
+    c.Bind("anc_back", &model.ancBack);
+    c.Bind("anc_name", &model.ancName);
+    c.Bind("anc_line", &model.ancLine);
+    c.Bind("anc_picked", &model.ancPicked);
+    c.Bind("pieces", &model.pieces);
     // One item unless the GM types more; the durability field empty: a whole item.
     if (model.itemCountText.empty())
         model.itemCountText = "1";
@@ -1346,7 +1396,11 @@ void mu::ui::window::CGmPanelWindow::SyncRmlModel()
         UpdatePreview();
     if (IsVisible() && m_tab == TAB_CHARACTER)
         TakeInventory();
-    const bool showItem = IsVisible() && ShownItem() != nullptr;
+    // Or the Ancient mode's pieces, all through the same camera.
+    const bool ancient = IsVisible() && m_tab == TAB_ITEMS && m_itMode == IT_ANCIENT;
+    if (ancient)
+        UpdateAncientPreviews();
+    const bool showItem = IsVisible() && (ShownItem() != nullptr || (ancient && !m_ancItems.empty()));
     if (showItem)
         m_itemTarget.SetFieldOfView(ItemFieldOfView());
     m_itemTarget.Sync(m_RmlView.Document(), "gm_items", showItem);
@@ -1883,6 +1937,12 @@ void mu::ui::window::CGmPanelWindow::SyncContent()
     SyncFieldFrom(binder, &GmPanelRmlModel::itemCountLabel, "item_count_label", updated);
     SyncFieldFrom(binder, &GmPanelRmlModel::itemDurLabel, "item_dur_label", updated);
     SyncFieldFrom(binder, &GmPanelRmlModel::itemReady, "item_ready", updated);
+    SyncFieldFrom(binder, &GmPanelRmlModel::ancOpen, "anc_open", updated);
+    SyncFieldFrom(binder, &GmPanelRmlModel::ancBack, "anc_back", updated);
+    SyncFieldFrom(binder, &GmPanelRmlModel::ancName, "anc_name", updated);
+    SyncFieldFrom(binder, &GmPanelRmlModel::ancLine, "anc_line", updated);
+    SyncFieldFrom(binder, &GmPanelRmlModel::ancPicked, "anc_picked", updated);
+    SyncFieldFrom(binder, &GmPanelRmlModel::pieces, "pieces", updated);
     SyncFieldFrom(binder, &GmPanelRmlModel::charReady, "char_ready", updated);
     SyncFieldFrom(binder, &GmPanelRmlModel::charHasCmd, "char_has_cmd", updated);
     SyncFieldFrom(binder, &GmPanelRmlModel::charLabels, "char_labels", updated);
@@ -2085,14 +2145,76 @@ void ConfirmItem(const std::wstring& request, const std::wstring& what, const st
     ConfirmWithReason({{what, true}, {where, false}, {I18N::Game::GmPanelReasonRequired, false}}, request, MinItemReason, MaxReason,
                       "gm_panel_item");
 }
+
+// The Ancient mode's class filter in words: all, or one of the five base classes.
+std::wstring ClassFilterName(int filter)
+{
+    const wchar_t* const names[] = {
+        I18N::Game::GmPanelAncClassAll, I18N::Game::GmPanelAncClassDw, I18N::Game::GmPanelAncClassDk,
+        I18N::Game::GmPanelAncClassElf, I18N::Game::GmPanelAncClassMg, I18N::Game::GmPanelAncClassDl,
+    };
+    static_assert(static_cast<int>(std::size(names)) == Anc::FilterCount);
+    return filter >= 0 && filter < static_cast<int>(std::size(names)) ? std::wstring(names[filter]) : std::wstring(names[0]);
+}
+
+// "DK, MG": the base classes a set has pieces for; "Top" after a high-tier set.
+std::wstring SetClasses(const Anc::Set& set)
+{
+    std::vector<std::wstring> parts;
+    for (int filter = 1; filter < Anc::FilterCount; ++filter)
+    {
+        if ((set.ClassMask & Anc::FilterBit(filter)) != 0)
+            parts.push_back(ClassFilterName(filter));
+    }
+    std::wstring text = parts.empty() ? std::wstring(I18N::Game::GmPanelAncClassOther) : Joined(parts, L", ");
+    if (set.Top)
+        text += L" \u00B7 " + std::wstring(I18N::Game::GmPanelAncTop);
+    return text;
+}
+
+// "opt 4, luck, skill, +10" for the confirmation.
+std::wstring ChoiceSummary(const Anc::Choice& choice)
+{
+    std::vector<std::wstring> parts;
+    if (choice.OptionLevel > 0)
+        parts.push_back(Printf(I18N::Game::GmPanelItemSumOption, choice.OptionLevel));
+    if (choice.Luck)
+        parts.emplace_back(I18N::Game::GmPanelItemSumLuck);
+    if (choice.Skill)
+        parts.emplace_back(I18N::Game::GmPanelItemSumSkill);
+    if (choice.Bonus > 0)
+        parts.push_back(Printf(L"+%d", choice.Bonus * 5));
+    const std::wstring text = Joined(parts, L", ");
+    return text.empty() ? std::wstring(I18N::Game::GmPanelItemSumPlain) : text;
+}
+
+// The item camera's field of view for an inventory cell of this many window pixels (at 1 a cell is about a 24th of
+// the window high).
+float FieldOfViewForCell(float cellPx)
+{
+    return std::clamp(static_cast<float>(WindowHeight) / 24.f / std::max(cellPx, 1.f), 0.5f, 4.f);
+}
+
+// The cell the pieces share (one camera draws them all): the biggest that fits each piece into an icon box this big.
+float SharedCellPx(const std::vector<std::unique_ptr<tagITEM>>& items, const Rml::Vector2f& size)
+{
+    float cell = std::min(size.x, size.y);
+    for (const auto& item : items)
+    {
+        const Rml::Vector2f cells = ItemCells(item->Type);
+        cell = std::min({cell, size.x / cells.x, size.y / cells.y});
+    }
+    return cell;
+}
 } // namespace
 
 void mu::ui::window::CGmPanelWindow::SyncItems(GmPanelRmlModel& updated)
 {
     updated.modes = {
-        Button(IT_CATALOG, I18N::Game::GmPanelModeCatalog, TAB_WIDTH, m_itMode == IT_CATALOG),
-        Button(IT_MAKE, I18N::Game::GmPanelModeMake, TAB_WIDTH, m_itMode == IT_MAKE),
-        Button(IT_SAVED, I18N::Game::GmPanelModeSaved, TAB_WIDTH, m_itMode == IT_SAVED),
+        Button(IT_CATALOG, I18N::Game::GmPanelModeCatalog, ACTION_WIDTH, m_itMode == IT_CATALOG),
+        Button(IT_MAKE, I18N::Game::GmPanelModeMake, ACTION_WIDTH, m_itMode == IT_MAKE),
+        Button(IT_SAVED, I18N::Game::GmPanelModeSaved, ACTION_WIDTH, m_itMode == IT_SAVED),
+        Button(IT_ANCIENT, I18N::Game::GmPanelModeAncient, ACTION_WIDTH, m_itMode == IT_ANCIENT),
     };
 
     // The server's answer about the item being made: the draft is fitted to it once.
@@ -2104,8 +2226,117 @@ void mu::ui::window::CGmPanelWindow::SyncItems(GmPanelRmlModel& updated)
         SyncItemCatalog(updated);
     else if (m_itMode == IT_MAKE)
         SyncItemMake(updated);
-    else
+    else if (m_itMode == IT_SAVED)
         SyncItemSaved(updated);
+    else
+        SyncItemAncient(updated);
+}
+
+void mu::ui::window::CGmPanelWindow::SyncItemAncient(GmPanelRmlModel& updated)
+{
+    const auto& lines = Panel().Ancient();
+    const bool waiting = std::chrono::steady_clock::now() - m_requestedAt < AnswerTimeout;
+
+    // A new list without the open set: back to the list.
+    if (m_ancSet > 0 && lines.SetsReceived() && OpenSet() == nullptr)
+        OpenAncientSet(0);
+
+    if (m_ancSet == 0)
+    {
+        GmPanelStep filter;
+        filter.label = Line(I18N::Game::GmPanelAncClass, STEP_LABEL_WIDTH);
+        filter.value = Line(ClassFilterName(m_ancFilter), STEP_VALUE_WIDTH, true);
+        filter.downId = IT_CLASS_DOWN;
+        filter.upId = IT_CLASS_UP;
+        updated.steps = {filter};
+
+        if (m_ancRowsVersion != lines.SetsVersion() || m_ancRowsFilter != m_ancFilter)
+        {
+            m_ancRowsVersion = lines.SetsVersion();
+            m_ancRowsFilter = m_ancFilter;
+            m_ancRows.clear();
+            m_ancRowSets.clear();
+            for (const auto& set : lines.Sets())
+            {
+                if (!Anc::Fits(set, Anc::FilterBit(m_ancFilter)))
+                    continue;
+                GmPanelRow row;
+                row.index = static_cast<int>(m_ancRows.size());
+                row.title = ClippedLine(set.Name, ROW_WIDTH, true);
+                row.detail = ClippedLine(Printf(I18N::Game::GmPanelAncRowLine, SetClasses(set).c_str(), set.Pieces), ROW_WIDTH);
+                row.live = set.Top;
+                m_ancRows.push_back(std::move(row));
+                m_ancRowSets.push_back(set.Index);
+            }
+        }
+        updated.listInfo = ListLine(lines.SetsReceived(), m_ancRows.size(), I18N::Game::GmPanelAncSets, I18N::Game::GmPanelAncNoSets,
+                                    waiting, CONTENT_WIDTH);
+        updated.rows = m_ancRows;
+        return;
+    }
+
+    updated.ancOpen = true;
+    updated.ancBack = Button(IT_BACK, I18N::Game::GmPanelAncBack, ACTION_WIDTH);
+    const Anc::Set* set = OpenSet();
+    updated.ancName = ClippedLine(set != nullptr ? set->Name : std::wstring(), ITEM_LINES_WIDTH, true);
+    updated.ancLine = ClippedLine(set != nullptr ? SetClasses(*set) : std::wstring(), ITEM_LINES_WIDTH);
+    if (!AncientReady())
+    {
+        updated.ancPicked = Line(waiting ? I18N::Game::GmPanelAsking : I18N::Game::GmPanelNoAnswer, CONTENT_WIDTH);
+        return;
+    }
+
+    const auto& pieces = lines.Pieces();
+    const int count = static_cast<int>(pieces.size());
+    // The pieces came: the whole set is picked once; bits beyond the set never are.
+    if (m_ancFresh)
+    {
+        m_ancMask = Anc::AllPieces(count);
+        m_ancFresh = false;
+    }
+    m_ancMask &= Anc::AllPieces(count);
+
+    const int picked = Anc::PickedCount(m_ancMask, count);
+    updated.ancPicked = ClippedLine(Printf(I18N::Game::GmPanelAncPicked, picked, count), CONTENT_WIDTH);
+    for (int i = 0; i < count; ++i)
+        updated.pieces.push_back({i, (m_ancMask & (1 << i)) != 0});
+
+    // One choice for all the picked pieces, its steps as far as any of them goes.
+    const Anc::Limits limits = Anc::LimitsOf(pieces, m_ancMask);
+    const Anc::Choice choice = AncientChoice();
+    GmPanelStep level;
+    level.label = Line(I18N::Game::GmPanelItemLevel, STEP_LABEL_WIDTH);
+    level.value = Line(Printf(L"+%d", choice.Level), STEP_VALUE_WIDTH, true);
+    level.downId = IT_LEVEL_DOWN;
+    level.upId = IT_LEVEL_UP;
+    level.downOff = choice.Level <= 0;
+    level.upOff = choice.Level >= limits.MaxLevel;
+
+    GmPanelStep option;
+    option.label = Line(I18N::Game::GmPanelItemOption, STEP_LABEL_WIDTH);
+    option.value = Line(choice.OptionLevel == 0 ? std::wstring(I18N::Game::GmPanelItemOff)
+                                                : Printf(L"%d / %d", choice.OptionLevel, limits.OptionMaxLevel),
+                        STEP_VALUE_WIDTH, true);
+    option.downId = IT_OPTION_DOWN;
+    option.upId = IT_OPTION_UP;
+    option.downOff = choice.OptionLevel <= 0;
+    option.upOff = choice.OptionLevel >= limits.OptionMaxLevel;
+
+    GmPanelStep bonus;
+    bonus.label = Line(I18N::Game::GmPanelAncBonus, STEP_LABEL_WIDTH);
+    bonus.value = Line(choice.Bonus == 0 ? std::wstring(I18N::Game::GmPanelItemOff) : Printf(L"+%d", choice.Bonus * 5), STEP_VALUE_WIDTH, true);
+    bonus.downId = IT_BONUS_DOWN;
+    bonus.upId = IT_BONUS_UP;
+    bonus.downOff = choice.Bonus <= 0;
+    bonus.upOff = choice.Bonus >= limits.MaxBonus;
+    updated.steps = {level, option, bonus};
+
+    updated.toggles = {
+        Button(IT_WHOLE_SET, I18N::Game::GmPanelAncWhole, TAB_WIDTH, m_ancMask == Anc::AllPieces(count)),
+        Button(IT_LUCK, I18N::Game::GmPanelItemLuck, TAB_WIDTH, choice.Luck, !limits.Luck),
+        Button(IT_SKILL, I18N::Game::GmPanelItemSkill, TAB_WIDTH, choice.Skill, !limits.Skill),
+    };
+    updated.actions = {Button(IT_CREATE, I18N::Game::GmPanelItemCreate, SWITCH_WIDTH, false, picked == 0)};
 }
 
 void mu::ui::window::CGmPanelWindow::SyncItemCatalog(GmPanelRmlModel& updated)
@@ -2454,6 +2685,11 @@ void mu::ui::window::CGmPanelWindow::DoItemsAction(int action)
 {
     if (!Panel().IsAdmin())
         return;
+    if (m_itMode == IT_ANCIENT)
+    {
+        DoAncientAction(action);
+        return;
+    }
 
     const auto& info = Panel().Item();
     const bool ready = ItemInfoReady();
@@ -2560,6 +2796,159 @@ void mu::ui::window::CGmPanelWindow::DoItemsAction(int action)
     default:
         break;
     }
+}
+
+void mu::ui::window::CGmPanelWindow::DoAncientAction(int action)
+{
+    const bool ready = AncientReady();
+    const auto& pieces = Panel().Ancient().Pieces();
+    const Anc::Limits limits = ready ? Anc::LimitsOf(pieces, m_ancMask) : Anc::Limits{};
+    // The arrows step from what shows (the choice within the limits).
+    const Anc::Choice shown = AncientChoice();
+    Anc::Choice& c = m_ancChoice;
+    switch (action)
+    {
+    case IT_CLASS_DOWN:
+    case IT_CLASS_UP:
+        m_ancFilter = (m_ancFilter + (action == IT_CLASS_UP ? 1 : Anc::FilterCount - 1)) % Anc::FilterCount;
+        break;
+    case IT_BACK:
+        OpenAncientSet(0);
+        break;
+    case IT_WHOLE_SET:
+        if (ready)
+        {
+            const int all = Anc::AllPieces(static_cast<int>(pieces.size()));
+            m_ancMask = m_ancMask == all ? 0 : all;
+        }
+        break;
+    case IT_LEVEL_DOWN:
+        if (ready && shown.Level > 0)
+            c.Level = shown.Level - 1;
+        break;
+    case IT_LEVEL_UP:
+        if (ready && shown.Level < limits.MaxLevel)
+            c.Level = shown.Level + 1;
+        break;
+    case IT_OPTION_DOWN:
+        if (ready && shown.OptionLevel > 0)
+            c.OptionLevel = shown.OptionLevel - 1;
+        break;
+    case IT_OPTION_UP:
+        if (ready && shown.OptionLevel < limits.OptionMaxLevel)
+            c.OptionLevel = shown.OptionLevel + 1;
+        break;
+    case IT_BONUS_DOWN:
+        if (ready && shown.Bonus > 0)
+            c.Bonus = shown.Bonus - 1;
+        break;
+    case IT_BONUS_UP:
+        if (ready && shown.Bonus < limits.MaxBonus)
+            c.Bonus = shown.Bonus + 1;
+        break;
+    case IT_LUCK:
+        if (ready && limits.Luck)
+            c.Luck = !shown.Luck;
+        break;
+    case IT_SKILL:
+        if (ready && limits.Skill)
+            c.Skill = !shown.Skill;
+        break;
+    case IT_CREATE:
+        CreateAncient();
+        break;
+    default:
+        break;
+    }
+}
+
+void mu::ui::window::CGmPanelWindow::OpenAncientSet(int set)
+{
+    m_ancSet = std::max(set, 0);
+    m_ancMask = 0;
+    m_ancFresh = m_ancSet > 0;
+    m_ancItems.clear();
+    m_ancItemsVersion = -1;
+    if (m_ancSet > 0 && !AncientReady())
+    {
+        m_requestedAt = std::chrono::steady_clock::now();
+        Panel().AskAncientSet(m_ancSet);
+    }
+}
+
+const Anc::Set* mu::ui::window::CGmPanelWindow::OpenSet() const
+{
+    if (m_ancSet <= 0)
+        return nullptr;
+    const auto& sets = Panel().Ancient().Sets();
+    const auto found = std::find_if(sets.begin(), sets.end(), [&](const auto& set) { return set.Index == m_ancSet; });
+    return found == sets.end() ? nullptr : &*found;
+}
+
+bool mu::ui::window::CGmPanelWindow::AncientReady() const
+{
+    // The pieces are the open set's, all of them, each at its own bit.
+    const auto& lines = Panel().Ancient();
+    const Anc::Set* set = OpenSet();
+    const auto& pieces = lines.Pieces();
+    if (set == nullptr || lines.PiecesSet() != m_ancSet || pieces.size() != static_cast<size_t>(set->Pieces))
+        return false;
+    for (size_t i = 0; i < pieces.size(); ++i)
+    {
+        if (pieces[i].Index != static_cast<int>(i))
+            return false;
+    }
+    return !pieces.empty();
+}
+
+Anc::Choice mu::ui::window::CGmPanelWindow::AncientChoice() const
+{
+    const Anc::Limits limits = AncientReady() ? Anc::LimitsOf(Panel().Ancient().Pieces(), m_ancMask) : Anc::Limits{};
+    Anc::Choice choice;
+    choice.Level = std::clamp(m_ancChoice.Level, 0, limits.MaxLevel);
+    choice.OptionLevel = std::clamp(m_ancChoice.OptionLevel, 0, limits.OptionMaxLevel);
+    choice.Luck = m_ancChoice.Luck && limits.Luck;
+    choice.Skill = m_ancChoice.Skill && limits.Skill;
+    choice.Bonus = std::clamp(m_ancChoice.Bonus, 0, limits.MaxBonus);
+    return choice;
+}
+
+void mu::ui::window::CGmPanelWindow::CreateAncient()
+{
+    const Anc::Set* set = OpenSet();
+    if (set == nullptr || !AncientReady())
+        return;
+    const int count = static_cast<int>(Panel().Ancient().Pieces().size());
+    const int picked = Anc::PickedCount(m_ancMask, count);
+    if (picked == 0)
+        return;
+
+    const Anc::Choice choice = AncientChoice();
+    const int setIndex = m_ancSet;
+    const int mask = m_ancMask;
+    const std::wstring what = Printf(I18N::Game::GmPanelAncWhat, set->Name.c_str(), choice.Level, picked, count) + L": "
+                              + ChoiceSummary(choice);
+    GenericMenuConfig menu;
+    menu.title = Printf(I18N::Game::GmPanelAncMakeTitle, set->Name.c_str(), picked, count);
+    auto add = [&](const std::wstring& label, const std::wstring& to)
+    {
+        GenericMenuConfig::MenuButton button;
+        button.label = label;
+        button.onClick = [request = Anc::MakeRequest(setIndex, mask, choice, to), what, label] { ConfirmItem(request, what, label); };
+        menu.buttons.push_back(std::move(button));
+    };
+    add(I18N::Game::GmPanelItemToMe, L"@me");
+    // The player picked on the Players tab, while in game.
+    if (const Target target = GetTarget(); target.Online && !target.Name.empty())
+        add(Printf(I18N::Game::GmPanelItemToPlayer, target.Name.c_str()), target.Name);
+    add(I18N::Game::GmPanelItemToGround, L"@ground");
+
+    GenericMenuConfig::MenuButton cancel;
+    cancel.label = I18N::Game::Cancel;
+    cancel.compact = true;
+    cancel.dismiss = true;
+    menu.buttons.push_back(std::move(cancel));
+    g_pGenericMenuDialog->Show(std::move(menu));
 }
 
 void mu::ui::window::CGmPanelWindow::CreateItem()
@@ -2798,6 +3187,18 @@ void mu::ui::window::CGmPanelWindow::UpdatePreview()
 
 float mu::ui::window::CGmPanelWindow::ItemFieldOfView() const
 {
+    // The Ancient mode's pieces: one view for all, so the biggest piece fits its box (their boxes are alike).
+    if (m_tab == TAB_ITEMS && m_itMode == IT_ANCIENT)
+    {
+        Rml::ElementDocument* document = m_RmlView.Document();
+        Rml::Element* icon = document != nullptr ? document->QuerySelector(".gm-anc-icon") : nullptr;
+        Rml::Vector2f iconOffset;
+        Rml::Vector2f iconSize;
+        if (icon == nullptr || m_ancItems.empty() || !UI::RmlBridge::DrawnContentBox(*icon, iconOffset, iconSize))
+            return 1.f;
+        return FieldOfViewForCell(SharedCellPx(m_ancItems, iconSize));
+    }
+
     const tagITEM* item = ShownItem();
     Rml::Element* icon = GetField(IconId());
     Rml::Vector2f offset;
@@ -2813,8 +3214,93 @@ float mu::ui::window::CGmPanelWindow::ItemFieldOfView() const
     return std::clamp(nativeCellPx / std::max(cellPx, 1.f), 0.5f, 4.f);
 }
 
+void mu::ui::window::CGmPanelWindow::UpdateAncientPreviews()
+{
+    if (!AncientReady())
+    {
+        m_ancItems.clear();
+        m_ancItemsVersion = -1;
+        return;
+    }
+
+    const auto& lines = Panel().Ancient();
+    const Anc::Choice choice = AncientChoice();
+    if (!m_ancItems.empty() && m_ancItemsVersion == lines.PiecesVersion() && m_ancItemsChoice == choice)
+        return;
+    m_ancItemsVersion = lines.PiecesVersion();
+    m_ancItemsChoice = choice;
+
+    // Each piece as the server makes it of the choice (cut to what it can have), built like the Make page's preview.
+    // "#GMSP" names no option kind: a piece's option is its first (OptionType 0), as "/gm mkset" gives it.
+    m_ancItems.clear();
+    for (const auto& piece : lines.Pieces())
+    {
+        const Anc::Choice fit = Anc::Fit(choice, piece);
+        auto item = std::make_unique<ITEM>();
+        std::memset(item.get(), 0, sizeof(ITEM));
+        item->Type = static_cast<short>(piece.Group * MAX_ITEM_INDEX + piece.Number);
+        item->Level = fit.Level;
+        item->HasLuck = fit.Luck;
+        item->HasSkill = fit.Skill;
+        if (fit.OptionLevel > 0)
+        {
+            item->OptionType = 0;
+            item->OptionLevel = static_cast<BYTE>(fit.OptionLevel);
+        }
+        item->AncientDiscriminator = static_cast<BYTE>(piece.Discriminator);
+        item->AncientBonusOption = static_cast<BYTE>(fit.Bonus);
+        item->byColorState = ITEM_COLOR_NORMAL;
+        for (int i = 0; i < MAX_SOCKETS; ++i)
+        {
+            item->bySocketOption[i] = SOCKET_EMPTY;
+            item->SocketSeedID[i] = SOCKET_EMPTY;
+        }
+        SetItemAttributes(item.get());
+        item->Durability = static_cast<BYTE>(std::min(static_cast<int>(CalcMaxDurability(item.get(), &ItemAttribute[item->Type], item->Level)), 255));
+        m_ancItems.push_back(std::move(item));
+    }
+}
+
+void mu::ui::window::CGmPanelWindow::RenderAncientIcons()
+{
+    Rml::ElementDocument* document = m_RmlView.Document();
+    Rml::Element* pane = GetField("gm_anc_pane");
+    Rml::Vector2f paneOffset;
+    Rml::Vector2f paneSize;
+    if (document == nullptr || pane == nullptr || m_ancItems.empty() || !UI::RmlBridge::DrawnBox(*pane, Rml::BoxArea::Border, paneOffset, paneSize))
+        return;
+
+    Rml::ElementList icons;
+    document->QuerySelectorAll(icons, ".gm-anc-icon");
+    for (Rml::Element* icon : icons)
+    {
+        const int index = icon->GetAttribute<int>("gm-piece", -1);
+        Rml::Vector2f offset;
+        Rml::Vector2f size;
+        if (index < 0 || index >= static_cast<int>(m_ancItems.size()) || !UI::RmlBridge::DrawnContentBox(*icon, offset, size))
+            continue;
+        // Only the boxes the pane shows whole (the image covers the whole panel and crops none).
+        if (offset.y < paneOffset.y || offset.y + size.y > paneOffset.y + paneSize.y)
+            continue;
+
+        // The piece's cells at the cell the camera draws (shared by all the pieces), centred in its box.
+        const tagITEM* item = m_ancItems[static_cast<size_t>(index)].get();
+        const float cell = static_cast<float>(WindowHeight) / 24.f / FieldOfViewForCell(SharedCellPx(m_ancItems, size));
+        const Rml::Vector2f cells = ItemCells(item->Type);
+        const Rml::Vector2f box{cell * cells.x, cell * cells.y};
+        ::RenderItem3D(offset.x + (size.x - box.x) / 2.f, offset.y + (size.y - box.y) / 2.f, box.x, box.y, item->Type, item->Level,
+                       item->ExcellentFlags, item->AncientDiscriminator, false);
+    }
+}
+
 void mu::ui::window::CGmPanelWindow::RenderItemIcon()
 {
+    if (IsVisible() && m_tab == TAB_ITEMS && m_itMode == IT_ANCIENT)
+    {
+        RenderAncientIcons();
+        return;
+    }
+
     const tagITEM* item = IsVisible() ? ShownItem() : nullptr;
     if (item == nullptr)
         return;
