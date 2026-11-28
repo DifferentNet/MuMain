@@ -127,6 +127,10 @@ bool Store::TakeMessage(const std::wstring& text)
     if (!view.starts_with(Prefix))
         return false;
 
+    // The ancient sets' lines have a tag of their own ("SP" ends in no list suffix).
+    if (m_ancient.Take(view))
+        return true;
+
     // "#GM" + tag + "|": the tag is "0" (hello), "R" (an action's answer), or a list's letter with "0" (header),
     // nothing (row) or "." (footer).
     const size_t bar = view.find(L'|');
@@ -153,6 +157,8 @@ bool Store::TakeMessage(const std::wstring& text)
         m_result.Ok = At(fields, 0) == L"ok";
         m_result.Op = At(fields, 1);
         m_result.Text = From(fields, 2);
+        if (!m_result.Ok && m_result.Op == L"ancset")
+            m_ancient.Refused();
         ++m_resultVersion;
         return true;
     }
@@ -471,6 +477,16 @@ void Store::Send(const std::wstring& request)
     SocketClient->ToGameServer()->SendPublicChatMessage(MU_C16(Hero->ID), MU_C16(line.c_str()));
 }
 
+void Store::AskAncientSet(int set)
+{
+    // Only a request that goes out waits for an answer, or the next pieces would be taken for this set's.
+    if (SocketClient == nullptr || Hero == nullptr)
+        return;
+
+    m_ancient.Asked(set);
+    Send(L"ancset " + std::to_wstring(set));
+}
+
 void Store::Reset()
 {
     // The counts keep going up, so a window that saw the old character's lists still notices the new ones.
@@ -488,6 +504,8 @@ void Store::Reset()
     fresh.m_itemVersion = m_itemVersion + 1;
     fresh.m_characterVersion = m_characterVersion + 1;
     fresh.m_inventoryVersion = m_inventoryVersion + 1;
+    fresh.m_ancient = std::move(m_ancient);
+    fresh.m_ancient.Reset();
     *this = std::move(fresh);
 }
 

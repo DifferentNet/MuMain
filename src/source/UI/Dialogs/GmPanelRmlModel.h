@@ -58,6 +58,16 @@ struct GmPanelStep
     bool operator==(const GmPanelStep&) const = default;
 };
 
+// A piece of the Items tab's ancient set: its bit in the mask (the click hands it back; its icon box carries it as
+// "gm-piece", the 3D icon is drawn over that box) and whether it is picked.
+struct GmPanelPiece
+{
+    int index = 0;
+    bool picked = false;
+
+    bool operator==(const GmPanelPiece&) const = default;
+};
+
 // The Character tab's editor: the labels of its typed values.
 struct GmPanelCharLabels
 {
@@ -136,6 +146,14 @@ struct GmPanelRmlModel
     Rml::String itemSearchText;
     Rml::String itemCountText;
     Rml::String itemDurText;
+    // Items, mode Ancient: a set is open (else the list of sets, `rows`); Back, the set's lines, its pieces with a
+    // check each (the steps, the toggles and Create are `steps`, `toggles` and `actions`).
+    bool ancOpen = false;
+    GmPanelButton ancBack;
+    GmPanelLine ancName;
+    GmPanelLine ancLine;
+    GmPanelLine ancPicked;
+    std::vector<GmPanelPiece> pieces;
 
     // Character: the name typed and Open (`find`); the character's two lines (`sel_name`, `sel_stats`). Editor: the
     // values typed (filled from the server's answer), their labels, whether the class has a command stat, the steps

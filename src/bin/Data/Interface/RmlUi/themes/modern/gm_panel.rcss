@@ -163,6 +163,42 @@
 .gm-step-text { display: block; white-space: nowrap; pointer-events: none; }
 .gm-step-value { display: block; width: calc(66px * var(--root-scale)); text-align: center; white-space: nowrap; }
 .gm-dur-field { width: calc(30px * var(--root-scale)); }
+/* Items, mode Ancient. The list of sets is taller than the catalog's (no search here). An open set: Back by the
+   set's two lines; the pieces' pane, which scrolls past two rows of four: a cell a piece (a click picks it or
+   leaves it out), its icon (the 3D piece is drawn there through #gm_items; hovering shows its tooltip) and the
+   check under it; Create in the middle. */
+.gm-list-ancsets .gm-list { height: calc(210px * var(--root-scale)); }
+.gm-anc-lines { display: block; width: calc(120px * var(--root-scale)); }
+.gm-anc-box { display: block; margin-bottom: calc(3px * var(--root-scale)); }
+.gm-anc-pane {
+	display: flex;
+	flex-direction: row;
+	flex-wrap: wrap;
+	align-content: flex-start;
+	width: 100%;
+	height: calc(90px * var(--root-scale));
+}
+.gm-anc-piece {
+	display: block;
+	flex: 0 0 auto;
+	box-sizing: border-box;
+	width: calc(36px * var(--root-scale));
+	height: calc(44px * var(--root-scale));
+	margin: 0 calc(1px * var(--root-scale)) calc(1px * var(--root-scale)) 0;
+	padding: calc(1px * var(--root-scale));
+	cursor: pointer;
+	pointer-events: auto;
+}
+.gm-anc-icon { display: block; width: 100%; height: calc(32px * var(--root-scale)); pointer-events: auto; }
+.gm-anc-check {
+	display: block;
+	box-sizing: border-box;
+	width: calc(8px * var(--root-scale));
+	height: calc(8px * var(--root-scale));
+	margin: calc(1px * var(--root-scale)) auto 0 auto;
+	pointer-events: none;
+}
+.gm-anc-make { justify-content: center; }
 .gm-item-icon {
 	background-color: token(surface-recessed);
 	border: 1px token(border-frame);
@@ -195,7 +231,26 @@
 .gm-step-label.gm-btn .gm-step-text { color: token(text-primary); }
 .gm-pair-label { color: token(text-secondary); }
 .gm-step-value { color: token(accent-gold); }
+/* A piece: the item icon's box, on a gold band and with a green check while picked. */
+.gm-anc-piece {
+	background-color: token(surface-recessed);
+	border: 1px token(border-frame);
+	border-radius: token(radius-sm)px;
+}
+.gm-anc-piece:hover { border-color: token(accent-steel-hover); }
+.gm-anc-piece.picked { background-color: rgba(255, 200, 90, 40); }
+.gm-anc-check {
+	background-color: token(surface-recessed);
+	border: 1px token(text-muted);
+}
+.gm-anc-piece.picked .gm-anc-check { background-color: token(semantic-success); border-color: token(semantic-success); }
 
 /* Lengths inside counter-scaled layers: reference px times the panel's --root-scale. */
 #gm_title { width: calc(100% * var(--root-scale)); }
 #gm_status { width: calc(166px * var(--root-scale)); }
+
+/* MU Moldova: the phone view (theme flag "mobile"). */
+@media (theme: mobile) {
+	/* An ancient set's pieces three to a row: wider cells a finger can take; the pane scrolls past two rows. */
+	.gm-anc-piece { width: calc(48px * var(--root-scale)); }
+}
