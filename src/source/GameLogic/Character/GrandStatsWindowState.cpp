@@ -227,4 +227,30 @@ void State::Reset()
     m_lastOk = false;
     m_lastText.clear();
 }
+
+void SafeZoneWatch::Start(bool safe)
+{
+    m_seen = safe;
+    m_seenSince = {};
+    m_asked = safe;
+    m_hasAsked = false;
+    m_askedAt = {};
+}
+
+bool SafeZoneWatch::Update(bool safe, bool canAsk, Clock::time_point now)
+{
+    if (safe != m_seen)
+    {
+        m_seen = safe;
+        m_seenSince = now;
+    }
+
+    if (m_seen == m_asked || !canAsk || now - m_seenSince < SettleTime || (m_hasAsked && now - m_askedAt < RefreshGap))
+        return false;
+
+    m_asked = m_seen;
+    m_hasAsked = true;
+    m_askedAt = now;
+    return true;
+}
 } // namespace GameLogic::GrandStatsWindow

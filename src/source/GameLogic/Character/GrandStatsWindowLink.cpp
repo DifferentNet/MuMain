@@ -59,6 +59,11 @@ void OpenWindow()
         SendCommand(std::wstring(ShowCommand));
 }
 
+void RefreshWindow()
+{
+    OpenWindow();
+}
+
 namespace
 {
 // The window's lines stay out of the chat (Network/Server/HiddenChatLines.h).

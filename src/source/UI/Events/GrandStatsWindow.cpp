@@ -136,6 +136,12 @@ const wchar_t* StatName(int stat)
     }
 }
 
+// Whether the hero stands in a safe zone, as the client sees it (the server decides what the window may do).
+bool HeroInSafeZone()
+{
+    return Hero != nullptr && Hero->SafeZone;
+}
+
 long long InvestedSum(const Stats::Info& info)
 {
     long long sum = 0;
@@ -207,6 +213,7 @@ void mu::ui::window::CGrandStatsWindow::OpenningProcess()
     m_hintText.clear();
     m_hintKind = HINT_INFO;
     ClearTyped();
+    m_safeZoneWatch.Start(HeroInSafeZone());
     // Opened otherwise than by the server's answer to /grstats (the control socket): ask for the points.
     if (!Stats::Window().HasInfo())
         Stats::OpenWindow();
@@ -260,6 +267,11 @@ bool mu::ui::window::CGrandStatsWindow::Update()
         TakeAnswers();
         if (click != Click::None)
             HandleClick(click, stat);
+        // Walked into or out of a safe zone: the server says again what the buttons may do.
+        const auto& state = Stats::Window();
+        const auto now = Stats::State::Clock::now();
+        if (m_safeZoneWatch.Update(HeroInSafeZone(), state.HasInfo() && !state.IsBusy(now), now))
+            Stats::RefreshWindow();
     }
 
     SyncRmlModel();

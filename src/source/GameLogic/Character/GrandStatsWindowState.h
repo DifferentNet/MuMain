@@ -126,4 +126,31 @@ private:
     std::wstring m_lastText;
     int m_answers = 0;
 };
+
+// Tells an open window when to ask the server again because the hero walked into or out of a safe zone, so its
+// buttons and reason follow (the server decides; the client's flag only says when to ask). It asks once the new flag
+// stayed for SettleTime, and RefreshGap at least after the last ask, so walking along a town's edge asks rarely.
+class SafeZoneWatch
+{
+public:
+    using Clock = std::chrono::steady_clock;
+
+    static constexpr auto SettleTime = std::chrono::milliseconds(500);
+    static constexpr auto RefreshGap = std::chrono::seconds(3);
+
+    // The window opened with the hero's flag: the server's next answer is about it.
+    void Start(bool safe);
+
+    // True when the window should ask now. canAsk is false while a change awaits its answer (which brings a fresh
+    // line anyway); the ask then waits.
+    [[nodiscard]] bool Update(bool safe, bool canAsk, Clock::time_point now);
+
+private:
+    // The flag now and since when, and the flag the server last answered for.
+    bool m_seen = false;
+    Clock::time_point m_seenSince{};
+    bool m_asked = false;
+    bool m_hasAsked = false;
+    Clock::time_point m_askedAt{};
+};
 } // namespace GameLogic::GrandStatsWindow

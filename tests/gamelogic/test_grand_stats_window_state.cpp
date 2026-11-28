@@ -144,3 +144,49 @@ TEST_CASE("The Grand stats window state opens, answers and forgets")
     CHECK_FALSE(state.IsBusy(now));
     CHECK(state.LastAnswerText().empty());
 }
+
+TEST_CASE("The Grand stats window asks again after the hero walks into or out of a safe zone")
+{
+    using namespace std::chrono_literals;
+    const auto start = SafeZoneWatch::Clock::time_point{} + 1h;
+    SafeZoneWatch watch;
+    watch.Start(true);
+
+    // The same flag never asks.
+    CHECK_FALSE(watch.Update(true, true, start));
+    CHECK_FALSE(watch.Update(true, true, start + 10s));
+
+    // Out of town: asks once the flag stayed for SettleTime.
+    const auto left = start + 20s;
+    CHECK_FALSE(watch.Update(false, true, left));
+    CHECK_FALSE(watch.Update(false, true, left + SafeZoneWatch::SettleTime - 1ms));
+    CHECK(watch.Update(false, true, left + SafeZoneWatch::SettleTime));
+    CHECK_FALSE(watch.Update(false, true, left + 2s));
+
+    // A step back into town and out again before it settles asks nothing.
+    const auto edge = left + 5s;
+    CHECK_FALSE(watch.Update(true, true, edge));
+    CHECK_FALSE(watch.Update(false, true, edge + 100ms));
+    CHECK_FALSE(watch.Update(false, true, edge + 2s));
+
+    // Back in town soon after the last ask: waits for RefreshGap.
+    const auto back = left + SafeZoneWatch::SettleTime + 1s;
+    SafeZoneWatch quick;
+    quick.Start(true);
+    CHECK_FALSE(quick.Update(false, true, left));
+    CHECK(quick.Update(false, true, left + SafeZoneWatch::SettleTime));
+    CHECK_FALSE(quick.Update(true, true, back));
+    CHECK_FALSE(quick.Update(true, true, back + SafeZoneWatch::SettleTime));
+    CHECK(quick.Update(true, true, left + SafeZoneWatch::SettleTime + SafeZoneWatch::RefreshGap));
+
+    // While a change awaits its answer the ask waits, then goes.
+    SafeZoneWatch busy;
+    busy.Start(false);
+    CHECK_FALSE(busy.Update(true, false, start));
+    CHECK_FALSE(busy.Update(true, false, start + 5s));
+    CHECK(busy.Update(true, true, start + 6s));
+
+    // Opening again starts from the flag then.
+    busy.Start(false);
+    CHECK_FALSE(busy.Update(false, true, start + 20s));
+}

@@ -100,6 +100,7 @@ private:
     int m_hintKind = 0;
     int m_seenAnswers = 0;
     std::chrono::steady_clock::time_point m_openedAt{};
+    GameLogic::GrandStatsWindow::SafeZoneWatch m_safeZoneWatch;
 
     UI::RmlBridge::ThemedView<GrandStatsRmlModel> m_RmlView{"grand_stats",
         [this](Rml::DataModelConstructor& c, GrandStatsRmlModel& model) { BindRmlModel(c, model); },
