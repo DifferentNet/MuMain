@@ -1,5 +1,6 @@
 #pragma once
 
+#include "GameLogic/Commands/GmAncientSets.h"
 #include "UI/Core/WindowObject.h"
 #include "UI/Core/WindowManager.h"
 #include "UI/Dialogs/GmPanelRmlModel.h"
@@ -35,7 +36,9 @@ namespace mu::ui::window
 //   Items (admins): the client's item list by group or by name; the picked item with what it can have (level, its
 //     option, luck, skill, its excellent or other options, its ancient sets, durability, count): the icon's tooltip
 //     shows the item as it will be made; Create puts it into the GM's bag, the picked player's or on the ground
-//     (with a reason); items can be saved (in config.ini) and loaded again.
+//     (with a reason); items can be saved (in config.ini) and loaded again. Ancient: the server's ancient sets by
+//     class; a set's pieces as icons with their tooltips, picked one by one or all, made with one level, option,
+//     bonus, luck and skill (each piece gets what it can have) into a bag or on the ground, with a reason.
 //   Character (admins): a character by its name, online or not. Editor: level, resets, free points, stats, zen, PK
 //     status, class (offline only) and a move; Save shows what changes and asks for a reason. Items: its bag, worn
 //     items, personal store and vault, each with its tooltip; delete one (vault items only offline) or copy it into
@@ -136,6 +139,7 @@ private:
         IT_CATALOG,
         IT_MAKE,
         IT_SAVED,
+        IT_ANCIENT,
     };
     // The Items tab's buttons.
     enum ItemsAction
@@ -156,6 +160,13 @@ private:
         IT_LOAD,
         IT_DELETE,
         IT_OPTION_KIND_DOWN,
+        // Mode Ancient: the class filter, back to the list, the whole set, the bonus.
+        IT_CLASS_DOWN,
+        IT_CLASS_UP,
+        IT_BACK,
+        IT_WHOLE_SET,
+        IT_BONUS_DOWN,
+        IT_BONUS_UP,
     };
     // The Character tab's modes and buttons; the Log tab's.
     enum CharacterMode
@@ -254,6 +265,7 @@ private:
     void SyncItemCatalog(GmPanelRmlModel& updated);
     void SyncItemMake(GmPanelRmlModel& updated);
     void SyncItemSaved(GmPanelRmlModel& updated);
+    void SyncItemAncient(GmPanelRmlModel& updated);
     void SyncCharacter(GmPanelRmlModel& updated);
     void SyncCharEditor(GmPanelRmlModel& updated);
     void SyncCharItems(GmPanelRmlModel& updated);
@@ -323,6 +335,23 @@ private:
     static std::wstring DraftSummary(const ItemDraft& draft);
     // "/gm mk <to> ..." without the reason.
     static std::wstring MakeRequest(const ItemDraft& draft, const std::wstring& to);
+
+    // The Items tab's mode Ancient.
+    void DoAncientAction(int action);
+    // Opens a set's page (0: back to the list) and asks for its pieces.
+    void OpenAncientSet(int set);
+    // True when the pieces the server sent are the open set's, all of them.
+    bool AncientReady() const;
+    // The choice as it goes out: within what the picked pieces can have (the GM's own is kept, so picking more
+    // pieces brings it back).
+    GameLogic::GmPanel::AncientSets::Choice AncientChoice() const;
+    // Asks where to, then for the reason, then sends "/gm mkset".
+    void CreateAncient();
+    // The pieces' preview items: made again when the pieces or the choice changed.
+    void UpdateAncientPreviews();
+    void RenderAncientIcons();
+    // The open set as the server listed it, or null.
+    const GameLogic::GmPanel::AncientSets::Set* OpenSet() const;
     // Enter in one of the window's text fields (by its id).
     void TakeEnter(const Rml::String& fieldId);
     // The field that takes the keys when the page opens: the players' or the monsters' search.
@@ -382,6 +411,22 @@ private:
     std::unique_ptr<tagITEM> m_preview;
     ItemDraft m_previewOf;
     int m_previewInfoVersion = -1;
+    // Mode Ancient: the class filter's choice (0 all, AncientSets::FilterBit), the open set (0: the list), the picked pieces (a bit
+    // per piece), the GM's choice for all of them; whether the mask waits for the pieces to pick them all; the list's
+    // rows and their sets (built when the list or the filter changed); the pieces' previews and what they were made
+    // from.
+    int m_ancFilter = 0;
+    int m_ancSet = 0;
+    int m_ancMask = 0;
+    GameLogic::GmPanel::AncientSets::Choice m_ancChoice;
+    bool m_ancFresh = false;
+    std::vector<GmPanelRow> m_ancRows;
+    std::vector<int> m_ancRowSets;
+    int m_ancRowsVersion = -1;
+    int m_ancRowsFilter = -1;
+    std::vector<std::unique_ptr<tagITEM>> m_ancItems;
+    GameLogic::GmPanel::AncientSets::Choice m_ancItemsChoice;
+    int m_ancItemsVersion = -1;
     // The Character tab: its mode, the name its answers are about (what Open sent, then as the server writes it),
     // the editor's steps (the PK state, the class number, the move: MOVE_STAY, MOVE_TO_ME or a warp's index) and
     // the answer they were set from; the items: the picked one (its storage and slot), the answer they were made
