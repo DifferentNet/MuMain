@@ -2,7 +2,7 @@
 
 // Crash reports (Windows): when the game crashes, it writes a minidump and a short text report into
 // the CrashReports folder next to Main.exe, closes, and a second copy started with --crash-notice
-// tells the player where they are. The dump
+// offers the player to send them to the developers (win32/CrashNotice.h). The dump
 // opens in Visual Studio or WinDbg with the release's Main.pdb (kept by scripts/publish-client.py);
 // the text names the exception, the module and offset of the faulting code and the build.
 namespace Core::Platform::CrashReport
