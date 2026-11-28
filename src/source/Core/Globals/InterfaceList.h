@@ -164,6 +164,9 @@ enum INTERFACE_LIST
     // CGrandShopWindow (UI/Events/GrandShopWindow.h), the Grand Reset shop of ancient sets (/grshop). Same reasoning as
     // INTERFACE_CREDITS above.
     INTERFACE_GRAND_SHOP,
+    // CGrandStatsWindow (UI/Events/GrandStatsWindow.h), the Grand stat points window (/grstats). Same reasoning as
+    // INTERFACE_CREDITS above.
+    INTERFACE_GRAND_STATS,
     // CLootFilterWindow (UI/Options/LootFilterWindow.h), the loot highlight filter's settings. Same reasoning as
     // INTERFACE_CREDITS above.
     INTERFACE_LOOT_FILTER,

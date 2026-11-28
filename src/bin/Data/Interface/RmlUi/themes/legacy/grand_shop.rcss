@@ -1,8 +1,9 @@
 /* Legacy theme for CGrandShopWindow (the Grand Reset shop of ancient sets), in the look of the Rena shop (rena_shop.rcss):
    the docked_panel_frame.rcss frame (linked first; newui_item_back01 top) stretched to 400px wide and the full dock
    height (432), the title bold and centred, the Grand Marks balance, the set list on the left and the pieces on the
-   right (their icons are drawn under them into #gs_items), the hint and the note about the account binding, and the
-   Buy buttons in the small empty button art (newui_btn_empty_very_small); and the exit button. Reference px inside
+   right (their icons are drawn under them into #gs_items) under the class filter, the warning about the account
+   binding and the hint, and the Buy buttons in the small empty button art (newui_btn_empty_very_small); the exit
+   button and the Grand stat points button (newui_btn_empty). Reference px inside
    #panel; inside the panes, physical px (reference px times --root-scale). */
 
 @spritesheet gs-buy-sheet {
@@ -10,6 +11,12 @@
 	gs-buy-up: 0px 0px 53px 23px;
 	gs-buy-over: 0px 23px 53px 23px;
 	gs-buy-down: 0px 46px 53px 23px;
+}
+@spritesheet gs-stats-sheet {
+	src: "../../../newui_btn_empty.tga";
+	gs-stats-up: 0px 0px 108px 29px;
+	gs-stats-over: 0px 29px 108px 29px;
+	gs-stats-down: 0px 58px 108px 29px;
 }
 
 .frame-top { decorator: image(docked-bg-top-b); }
@@ -20,12 +27,33 @@
 .gs-title { left: 0; top: 12px; text-align: center; font-weight: bold; pointer-events: none; color: rgb(255, 220, 120); }
 #gs_marks { left: 12px; top: 34px; font-weight: bold; pointer-events: none; color: rgb(255, 220, 120); }
 
+/* The class filter: six buttons in a row under the balance. */
+#gs_filters { left: 12px; top: 52px; --flow-w: 376px; display: flex; flex-direction: row; }
+.gs-filter {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	flex: 0 0 auto;
+	box-sizing: border-box;
+	width: calc(56px * var(--root-scale));
+	height: calc(19px * var(--root-scale));
+	margin-right: calc(8px * var(--root-scale));
+	cursor: pointer;
+	pointer-events: auto;
+	border: calc(1px * var(--root-scale)) rgba(120, 100, 60, 140);
+	background-color: rgba(0, 0, 0, 90);
+}
+.gs-filter-label { display: block; white-space: nowrap; font-weight: bold; pointer-events: none; color: rgb(200, 220, 255); }
+.gs-filter:hover { background-color: rgba(255, 255, 255, 24); }
+.gs-filter.selected { background-color: rgba(255, 210, 100, 56); border-color: rgb(255, 210, 100); }
+.gs-filter.selected .gs-filter-label { color: rgb(255, 220, 120); }
+
 /* The panes and the icons' target under the pieces' one. */
-.gs-items { position: absolute; left: 144px; top: 56px; width: 244px; height: 228px; pointer-events: none; }
-#gs_sets { left: 12px; top: 56px; --flow-w: 124px; line-height: 1.12; height: calc(228px * var(--root-scale)); }
-#gs_pieces { left: 144px; top: 56px; --flow-w: 244px; line-height: 1.12; height: calc(228px * var(--root-scale)); }
+.gs-items { position: absolute; left: 144px; top: 74px; width: 244px; height: 196px; pointer-events: none; }
+#gs_sets { left: 12px; top: 74px; --flow-w: 124px; line-height: 1.12; height: calc(196px * var(--root-scale)); }
+#gs_pieces { left: 144px; top: 74px; --flow-w: 244px; line-height: 1.12; height: calc(196px * var(--root-scale)); }
 /* The panes not shown: .sharp-text's display above wins over base.rcss's .hidden (same specificity, later sheet). */
-#gs_items.hidden, #gs_sets.hidden, #gs_pieces.hidden { display: none; }
+#gs_items.hidden, #gs_sets.hidden, #gs_pieces.hidden, #gs_filters.hidden { display: none; }
 
 .gs-set {
 	display: flex;
@@ -62,9 +90,9 @@
 	height: calc(36px * var(--root-scale));
 	margin-right: calc(5px * var(--root-scale));
 	border: calc(1px * var(--root-scale)) rgba(120, 100, 60, 110);
-	pointer-events: none;
+	pointer-events: auto;
 }
-.gs-text { display: block; flex: 1 1 auto; pointer-events: none; }
+.gs-text { display: block; flex: 1 1 auto; pointer-events: auto; }
 .gs-name { display: block; white-space: nowrap; font-weight: bold; color: rgb(255, 220, 120); }
 .gs-price { display: block; white-space: nowrap; color: rgb(200, 220, 255); }
 
@@ -85,12 +113,39 @@
 .gs-buy.off:hover, .gs-buy.off:active { decorator: image(gs-buy-up); }
 .gs-buy-label { display: block; white-space: nowrap; font-weight: bold; pointer-events: none; color: #ffffff; }
 
-#gs_hint { left: 12px; top: 292px; --flow-w: 376px; line-height: 1.12; pointer-events: none; }
+/* The warning that everything bought is bound to the account (ghinzuro 2026-11-28): bold orange on a red band,
+   right under the list, so it is not read as a footnote. Up to 4 lines (MaxNoteLines). */
+#gs_note {
+	left: 12px;
+	top: 276px;
+	--flow-w: 376px;
+	line-height: 1.12;
+	padding: calc(3px * var(--root-scale)) 0;
+	background-color: rgba(150, 30, 10, 90);
+	border-top: calc(1px * var(--root-scale)) rgb(255, 120, 60);
+	border-bottom: calc(1px * var(--root-scale)) rgb(255, 120, 60);
+	pointer-events: none;
+}
+.gs-note { display: block; white-space: nowrap; font-weight: bold; color: rgb(255, 170, 80); }
+#gs_hint { left: 12px; top: 346px; --flow-w: 376px; line-height: 1.12; pointer-events: none; }
 .gs-hint { display: block; white-space: nowrap; color: rgb(200, 220, 255); }
 .gs-hint.good { color: rgb(150, 255, 150); }
 .gs-hint.bad { color: rgb(255, 150, 120); }
-#gs_note { left: 12px; top: 336px; --flow-w: 376px; line-height: 1.12; pointer-events: none; }
-.gs-note { display: block; white-space: nowrap; color: rgb(170, 170, 170); }
+
+/* The Grand stat points button (/grstats), at the exit button's height on the right. */
+.gs-stats {
+	position: absolute;
+	left: 268px;
+	bottom: 8px;
+	width: 120px;
+	height: 29px;
+	cursor: pointer;
+	pointer-events: auto;
+	decorator: image(gs-stats-up);
+}
+.gs-stats:hover { decorator: image(gs-stats-over); }
+.gs-stats:active { decorator: image(gs-stats-down); }
+.gs-stats-label { font-weight: bold; pointer-events: none; color: #ffffff; }
 
 /* Lengths inside counter-scaled layers: reference px times the panel's --root-scale. */
 .gs-title { width: calc(100% * var(--root-scale)); }
@@ -102,4 +157,6 @@
 	.gs-set { height: calc(36px * var(--root-scale)); margin-bottom: calc(3px * var(--root-scale)); }
 	.gs-piece { height: calc(46px * var(--root-scale)); }
 	.gs-buy { width: calc(64px * var(--root-scale)); height: calc(40px * var(--root-scale)); }
+	.gs-filter { height: calc(20px * var(--root-scale)); }
+	.gs-stats { height: 34px; bottom: 6px; }
 }

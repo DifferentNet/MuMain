@@ -1,0 +1,134 @@
+<rml>
+<head>
+	<title>Grand stat points</title>
+	<link type="text/rcss" href="base.rcss"/>
+	<link type="text/rcss" href="docked_panel_frame.rcss"/>
+	<link type="text/rcss" href="grand_stats.rcss"/>
+</head>
+<body>
+	<!-- The Grand stat points window (CGrandStatsWindow), opened only by the chat command /grstats, docked right at
+	     full dock height: the title, the Grand Resets with the points per Grand Reset, the total and the free points;
+	     then one counter-scaled pane in which the page flows: the column heads, a row per stat (command only for the
+	     Dark Lord: has_command) with the points put in, the field for the points to add (add0_text .. add4_text,
+	     digits only) and the +100, +1000 and "all" buttons; Apply and Reset all; the last answer (green or red) or the
+	     client's own check, and why changes are off here (red). At the bottom the exit button and the Grand Reset
+	     shop's button. The workspace slot places and scales #panel. C++ keeps the state and checks every click; clicks
+	     are queued with grand_stats_plus100(stat), grand_stats_plus1000(stat), grand_stats_all(stat),
+	     grand_stats_apply, grand_stats_reset, grand_stats_shop and grand_stats_exit; Enter in a field applies. -->
+	<div id="panel" data-model="grand_stats">
+		<div class="frame-piece frame-top"></div>
+		<div class="frame-piece frame-left"></div>
+		<div class="frame-piece frame-right"></div>
+		<div class="frame-piece frame-bottom"></div>
+
+		<span id="gst_title" class="sharp-text gst-title"
+		      data-style-font-size="title.text_px + 'px'">{{title.text}}</span>
+		<span id="gst_counts" class="sharp-text gst-counts"
+		      data-style-font-size="counts.text_px + 'px'">{{counts.text}}</span>
+		<span id="gst_points" class="sharp-text gst-points"
+		      data-style-font-size="points.text_px + 'px'">{{points.text}}</span>
+
+		<div id="gst_body" class="sharp-text sharp-flow" data-class-hidden="!has_info">
+			<div class="gst-row gst-head">
+				<span class="gst-name" data-style-font-size="head_stat.text_px + 'px'">{{head_stat.text}}</span>
+				<span class="gst-in" data-style-font-size="head_invested.text_px + 'px'">{{head_invested.text}}</span>
+				<span class="gst-head-add" data-style-font-size="head_add.text_px + 'px'">{{head_add.text}}</span>
+			</div>
+			<div class="gst-row">
+				<span class="gst-name" data-style-font-size="rows[0].name.text_px + 'px'">{{rows[0].name.text}}</span>
+				<span class="gst-in" data-style-font-size="rows[0].invested.text_px + 'px'">{{rows[0].invested.text}}</span>
+				<input id="gst_add0" type="text" class="text-field text-field--numeric gst-field" maxlength="9"
+				       data-value="add0_text" data-class-off="!can_change" data-style-font-size="field_px + 'px'"/>
+				<div class="gst-btn gst-btn-small" data-class-off="!can_change" data-event-click="grand_stats_plus100(0)">
+					<span class="gst-btn-label" data-style-font-size="plus100_label.text_px + 'px'">{{plus100_label.text}}</span>
+				</div>
+				<div class="gst-btn gst-btn-wide" data-class-off="!can_change" data-event-click="grand_stats_plus1000(0)">
+					<span class="gst-btn-label" data-style-font-size="plus1000_label.text_px + 'px'">{{plus1000_label.text}}</span>
+				</div>
+				<div class="gst-btn gst-btn-small" data-class-off="!can_change" data-event-click="grand_stats_all(0)">
+					<span class="gst-btn-label" data-style-font-size="all_label.text_px + 'px'">{{all_label.text}}</span>
+				</div>
+			</div>
+			<div class="gst-row">
+				<span class="gst-name" data-style-font-size="rows[1].name.text_px + 'px'">{{rows[1].name.text}}</span>
+				<span class="gst-in" data-style-font-size="rows[1].invested.text_px + 'px'">{{rows[1].invested.text}}</span>
+				<input id="gst_add1" type="text" class="text-field text-field--numeric gst-field" maxlength="9"
+				       data-value="add1_text" data-class-off="!can_change" data-style-font-size="field_px + 'px'"/>
+				<div class="gst-btn gst-btn-small" data-class-off="!can_change" data-event-click="grand_stats_plus100(1)">
+					<span class="gst-btn-label" data-style-font-size="plus100_label.text_px + 'px'">{{plus100_label.text}}</span>
+				</div>
+				<div class="gst-btn gst-btn-wide" data-class-off="!can_change" data-event-click="grand_stats_plus1000(1)">
+					<span class="gst-btn-label" data-style-font-size="plus1000_label.text_px + 'px'">{{plus1000_label.text}}</span>
+				</div>
+				<div class="gst-btn gst-btn-small" data-class-off="!can_change" data-event-click="grand_stats_all(1)">
+					<span class="gst-btn-label" data-style-font-size="all_label.text_px + 'px'">{{all_label.text}}</span>
+				</div>
+			</div>
+			<div class="gst-row">
+				<span class="gst-name" data-style-font-size="rows[2].name.text_px + 'px'">{{rows[2].name.text}}</span>
+				<span class="gst-in" data-style-font-size="rows[2].invested.text_px + 'px'">{{rows[2].invested.text}}</span>
+				<input id="gst_add2" type="text" class="text-field text-field--numeric gst-field" maxlength="9"
+				       data-value="add2_text" data-class-off="!can_change" data-style-font-size="field_px + 'px'"/>
+				<div class="gst-btn gst-btn-small" data-class-off="!can_change" data-event-click="grand_stats_plus100(2)">
+					<span class="gst-btn-label" data-style-font-size="plus100_label.text_px + 'px'">{{plus100_label.text}}</span>
+				</div>
+				<div class="gst-btn gst-btn-wide" data-class-off="!can_change" data-event-click="grand_stats_plus1000(2)">
+					<span class="gst-btn-label" data-style-font-size="plus1000_label.text_px + 'px'">{{plus1000_label.text}}</span>
+				</div>
+				<div class="gst-btn gst-btn-small" data-class-off="!can_change" data-event-click="grand_stats_all(2)">
+					<span class="gst-btn-label" data-style-font-size="all_label.text_px + 'px'">{{all_label.text}}</span>
+				</div>
+			</div>
+			<div class="gst-row">
+				<span class="gst-name" data-style-font-size="rows[3].name.text_px + 'px'">{{rows[3].name.text}}</span>
+				<span class="gst-in" data-style-font-size="rows[3].invested.text_px + 'px'">{{rows[3].invested.text}}</span>
+				<input id="gst_add3" type="text" class="text-field text-field--numeric gst-field" maxlength="9"
+				       data-value="add3_text" data-class-off="!can_change" data-style-font-size="field_px + 'px'"/>
+				<div class="gst-btn gst-btn-small" data-class-off="!can_change" data-event-click="grand_stats_plus100(3)">
+					<span class="gst-btn-label" data-style-font-size="plus100_label.text_px + 'px'">{{plus100_label.text}}</span>
+				</div>
+				<div class="gst-btn gst-btn-wide" data-class-off="!can_change" data-event-click="grand_stats_plus1000(3)">
+					<span class="gst-btn-label" data-style-font-size="plus1000_label.text_px + 'px'">{{plus1000_label.text}}</span>
+				</div>
+				<div class="gst-btn gst-btn-small" data-class-off="!can_change" data-event-click="grand_stats_all(3)">
+					<span class="gst-btn-label" data-style-font-size="all_label.text_px + 'px'">{{all_label.text}}</span>
+				</div>
+			</div>
+			<div class="gst-row" data-if="has_command">
+				<span class="gst-name" data-style-font-size="rows[4].name.text_px + 'px'">{{rows[4].name.text}}</span>
+				<span class="gst-in" data-style-font-size="rows[4].invested.text_px + 'px'">{{rows[4].invested.text}}</span>
+				<input id="gst_add4" type="text" class="text-field text-field--numeric gst-field" maxlength="9"
+				       data-value="add4_text" data-class-off="!can_change" data-style-font-size="field_px + 'px'"/>
+				<div class="gst-btn gst-btn-small" data-class-off="!can_change" data-event-click="grand_stats_plus100(4)">
+					<span class="gst-btn-label" data-style-font-size="plus100_label.text_px + 'px'">{{plus100_label.text}}</span>
+				</div>
+				<div class="gst-btn gst-btn-wide" data-class-off="!can_change" data-event-click="grand_stats_plus1000(4)">
+					<span class="gst-btn-label" data-style-font-size="plus1000_label.text_px + 'px'">{{plus1000_label.text}}</span>
+				</div>
+				<div class="gst-btn gst-btn-small" data-class-off="!can_change" data-event-click="grand_stats_all(4)">
+					<span class="gst-btn-label" data-style-font-size="all_label.text_px + 'px'">{{all_label.text}}</span>
+				</div>
+			</div>
+			<div class="gst-actions">
+				<div class="gst-btn gst-btn-action" data-class-off="!can_change" data-event-click="grand_stats_apply">
+					<span class="gst-btn-label" data-style-font-size="apply_label.text_px + 'px'">{{apply_label.text}}</span>
+				</div>
+				<div class="gst-btn gst-btn-action" data-class-off="!can_reset" data-event-click="grand_stats_reset">
+					<span class="gst-btn-label" data-style-font-size="reset_label.text_px + 'px'">{{reset_label.text}}</span>
+				</div>
+			</div>
+			<span class="gst-hint" data-for="h : hint" data-class-good="hint_kind == 1" data-class-bad="hint_kind == 2"
+			      data-style-font-size="h.text_px + 'px'">{{h.text}}</span>
+			<span class="gst-why" data-for="w : why_not" data-style-font-size="w.text_px + 'px'">{{w.text}}</span>
+		</div>
+
+		<div id="gst_shop" class="gst-shop" data-event-click="grand_stats_shop">
+			<span class="sharp-text gst-shop-label sharp-centre sharp-middle"
+			      data-style-font-size="shop_label.text_px + 'px'">{{shop_label.text}}</span>
+		</div>
+
+		<div id="btn_exit" data-event-click="grand_stats_exit" data-attr-data-hint="exit_tooltip"></div>
+		<div id="frame_corner_close" data-event-click="grand_stats_exit"></div>
+	</div>
+</body>
+</rml>

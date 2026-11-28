@@ -7,13 +7,17 @@
 </head>
 <body>
 	<!-- The Grand Reset shop of ancient sets (CGrandShopWindow), opened by the chat command /grshop, docked right at
-	     full dock height and wider than the other NPC windows: the title and the Grand Marks balance; on the left the
+	     full dock height and wider than the other NPC windows: the title and the Grand Marks balance; the class filter
+	     (All, DW, DK, Elf, MG, DL; the picked one on a gold band); on the left the
 	     sets (a high-tier set carries the "top" mark, the Jewel of Ancient has a row of its own; the shown set on a gold
 	     band); on the right the shown set's pieces, each with its live 3D icon (C++ draws them into #gs_items, under the
 	     pieces' pane, into the boxes .gs-icon), its name, its price and a Buy button (grey with the reason as its
-	     tooltip while it cannot be pressed); below, the last answer (green or red) or why buying is off, and the note about
-	     the account binding; and the exit button. The workspace slot places and scales #panel. C++ keeps the state and
-	     checks every click; clicks are queued with grand_shop_set(index), grand_shop_buy(index) and grand_shop_exit. -->
+	     tooltip while it cannot be pressed; the pointer on a piece's icon or text shows the game's item tooltip, C++ draws
+	     it); below, the warning that everything bought is bound to the account (orange, on a red band), the last answer
+	     (green or red) or why buying is off; the exit button and the Grand stat points button. The workspace slot places
+	     and scales #panel. C++ keeps the state and checks every click; clicks are queued with grand_shop_filter(index),
+	     grand_shop_set(index), grand_shop_buy(index), grand_shop_stats and grand_shop_exit, the hovered piece with
+	     grand_shop_hover(index), -1 when the pointer left it. -->
 	<div id="panel" data-model="grand_shop">
 		<div class="frame-piece frame-top"></div>
 		<div class="frame-piece frame-left"></div>
@@ -24,6 +28,13 @@
 		      data-style-font-size="title.text_px + 'px'">{{title.text}}</span>
 		<span id="gs_marks" class="sharp-text gs-marks"
 		      data-style-font-size="marks.text_px + 'px'">{{marks.text}}</span>
+
+		<div id="gs_filters" class="sharp-text sharp-flow" data-class-hidden="!has_info">
+			<div class="gs-filter" data-for="f : filters" data-class-selected="f.selected"
+			     data-event-click="grand_shop_filter(f.index)">
+				<span class="gs-filter-label" data-style-font-size="f.label.text_px + 'px'">{{f.label.text}}</span>
+			</div>
+		</div>
 
 		<!-- The pieces' icons, live 3D, drawn by C++ under the pieces' pane. -->
 		<img id="gs_items" class="gs-items" data-class-hidden="!has_info"/>
@@ -39,8 +50,10 @@
 
 		<div id="gs_pieces" class="sharp-text sharp-flow scroll-pane" data-class-hidden="!has_info">
 			<div class="gs-piece" data-for="p : items">
-				<div class="gs-icon" data-attr-id="p.id"></div>
-				<div class="gs-text">
+				<div class="gs-icon" data-attr-id="p.id" data-event-mouseover="grand_shop_hover(p.index)"
+				     data-event-mouseout="grand_shop_hover(-1)"></div>
+				<div class="gs-text" data-event-mouseover="grand_shop_hover(p.index)"
+				     data-event-mouseout="grand_shop_hover(-1)">
 					<span class="gs-name" data-style-font-size="p.name.text_px + 'px'">{{p.name.text}}</span>
 					<span class="gs-price" data-style-font-size="p.price.text_px + 'px'">{{p.price.text}}</span>
 				</div>
@@ -51,13 +64,18 @@
 			</div>
 		</div>
 
+		<div id="gs_note" class="sharp-text sharp-flow">
+			<span class="gs-note" data-for="n : note" data-style-font-size="n.text_px + 'px'">{{n.text}}</span>
+		</div>
+
 		<div id="gs_hint" class="sharp-text sharp-flow">
 			<span class="gs-hint" data-for="h : hint" data-class-good="hint_kind == 1" data-class-bad="hint_kind == 2"
 			      data-style-font-size="h.text_px + 'px'">{{h.text}}</span>
 		</div>
 
-		<div id="gs_note" class="sharp-text sharp-flow">
-			<span class="gs-note" data-for="n : note" data-style-font-size="n.text_px + 'px'">{{n.text}}</span>
+		<div id="gs_stats" class="gs-stats" data-event-click="grand_shop_stats">
+			<span class="sharp-text gs-stats-label sharp-centre sharp-middle"
+			      data-style-font-size="stats_label.text_px + 'px'">{{stats_label.text}}</span>
 		</div>
 
 		<div id="btn_exit" data-event-click="grand_shop_exit" data-attr-data-hint="exit_tooltip"></div>

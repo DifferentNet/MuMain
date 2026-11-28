@@ -52,6 +52,7 @@
 #include "UI/Events/SoloKalimaWindow.h"
 #include "UI/Events/RenaShopWindow.h"
 #include "UI/Events/GrandShopWindow.h"
+#include "UI/Events/GrandStatsWindow.h"
 #include "UI/Options/LootFilterWindow.h"
 #include "UI/Options/KeyBindingsWindow.h"
 #include "UI/Inventory/JewelBankWindow.h"
@@ -210,6 +211,7 @@ namespace mu::ui::window
         CSoloKalimaWindow* m_pNewSoloKalimaWindow;
         CRenaShopWindow* m_pNewRenaShopWindow;
         CGrandShopWindow* m_pNewGrandShopWindow;
+        CGrandStatsWindow* m_pNewGrandStatsWindow;
         CLootFilterWindow* m_pNewLootFilterWindow;
         CKeyBindingsWindow* m_pNewKeyBindingsWindow;
         CJewelBankWindow* m_pNewJewelBankWindow;
@@ -311,6 +313,7 @@ namespace mu::ui::window
         CSoloKalimaWindow* GetUI_NewSoloKalimaWindow() const;
         CRenaShopWindow* GetUI_NewRenaShopWindow() const;
         CGrandShopWindow* GetUI_NewGrandShopWindow() const;
+        CGrandStatsWindow* GetUI_NewGrandStatsWindow() const;
         CLootFilterWindow* GetUI_NewLootFilterWindow() const;
         CKeyBindingsWindow* GetUI_NewKeyBindingsWindow() const;
         CJewelBankWindow* GetUI_NewJewelBankWindow() const;
