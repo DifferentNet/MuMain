@@ -191,10 +191,11 @@ bool State::Take(std::wstring_view line)
     {
         if (auto answer = ParseAnswer(line))
         {
-            if (m_refreshOut)
+            if (m_refreshOut && !answer->succeeded)
             {
                 // The refresh's refusal (it goes out only while no change is busy, so its answer comes first):
-                // nothing the player did, so no hint and the busy state stays; SafeZoneWatch asks again.
+                // nothing the player did, so no hint and the busy state stays; SafeZoneWatch asks again. A success
+                // is never the refresh's (it answers with "#GRW"): a change answered late still counts.
                 m_refreshOut = false;
                 return true;
             }

@@ -272,10 +272,17 @@ TEST_CASE("The Grand stats window keeps the refresh's refusal out of the hint")
     CHECK(state.Take(L"#GRWK|0|No."));
     CHECK(state.Answers() == answers + 3);
 
+    // A change answered late (after BusyTimeout) while a refresh is out: its success still counts.
+    state.RefreshSent(start + 35s);
+    CHECK(state.Take(L"#GRWK|1|Done."));
+    CHECK(state.Answers() == answers + 4);
+    CHECK(state.LastAnswerSucceeded());
+    CHECK(state.Take(L"#GRW|0|1|5000|5000|5000|0|0|0|0|0|0|1|"));
+
     // Reset forgets it.
     state.RefreshSent(start + 40s);
     state.Reset();
     state.Sent(start + 40s);
     CHECK(state.Take(L"#GRWK|1|Done."));
-    CHECK(state.Answers() == answers + 4);
+    CHECK(state.Answers() == answers + 5);
 }

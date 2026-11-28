@@ -109,7 +109,7 @@ public:
     // A change went out at `now`: busy until its answer or the timeout.
     void Sent(Clock::time_point now);
     // The open window's refresh ("/grstats win", SafeZoneWatch) went out at `now`. Its answer is the next window line;
-    // a refusal ("#GRWK|0|...") of it is swallowed: no hint, no answer counted, the busy state untouched.
+    // its refusal ("#GRWK|0|...", never a success) is swallowed: no hint, no answer counted, the busy state untouched.
     void RefreshSent(Clock::time_point now);
     static constexpr auto RefreshAnswerTime = std::chrono::seconds(3);
     bool IsBusy(Clock::time_point now) const;
