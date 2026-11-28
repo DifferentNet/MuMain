@@ -34,6 +34,10 @@
 
 #include "UI/Inventory/ItemMng.h"
 
+// GmAncientSets.h checks pieces against copies of these (it stays free of the game headers for its test).
+static_assert(GameLogic::GmPanel::AncientSets::ItemGroupCount == MAX_ITEM_TYPE);
+static_assert(GameLogic::GmPanel::AncientSets::ItemNumberCount == MAX_ITEM_INDEX);
+
 #include <algorithm>
 #include <array>
 #include <bit>
