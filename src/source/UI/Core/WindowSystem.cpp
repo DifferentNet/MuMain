@@ -95,6 +95,7 @@ CSystem::CSystem()
     m_pNewSoloKalimaWindow = nullptr;
     m_pNewRenaShopWindow = nullptr;
     m_pNewGrandShopWindow = nullptr;
+    m_pNewGrandStatsWindow = nullptr;
     m_pNewLootFilterWindow = nullptr;
     m_pNewKeyBindingsWindow = nullptr;
     m_pNewJewelBankWindow = nullptr;
@@ -431,6 +432,12 @@ bool CSystem::LoadMainSceneInterface()
         return false;
     }
 
+    m_pNewGrandStatsWindow = new CGrandStatsWindow;
+    if (m_pNewGrandStatsWindow->Create(m_pNewUIMng) == false)
+    {
+        return false;
+    }
+
     m_pNewLootFilterWindow = new CLootFilterWindow;
     if (m_pNewLootFilterWindow->Create(m_pNewUIMng) == false)
     {
@@ -667,6 +674,7 @@ bool CSystem::LoadMainSceneInterface()
     slot(INTERFACE_SOLO_KALIMA, "solo_kalima", m_pNewSoloKalimaWindow, "solo_kalima.rml");
     slot(INTERFACE_RENA_SHOP, "rena_shop", m_pNewRenaShopWindow, "rena_shop.rml");
     slot(INTERFACE_GRAND_SHOP, "grand_shop", m_pNewGrandShopWindow, "grand_shop.rml");
+    slot(INTERFACE_GRAND_STATS, "grand_stats", m_pNewGrandStatsWindow, "grand_stats.rml");
     slot(INTERFACE_GM_PANEL, "gm_panel", m_pNewGmPanelWindow, "gm_panel.rml");
     slot(INTERFACE_TITLES, "titles", m_pNewTitlesWindow, "titles.rml");
     slot(INTERFACE_GOLD_BOWMAN, "gold_bowman", m_pNewGoldBowman, "gold_bowman.rml");
@@ -754,6 +762,7 @@ void CSystem::UnloadMainSceneInterface()
     SAFE_DELETE(m_pNewSoloKalimaWindow);
     SAFE_DELETE(m_pNewRenaShopWindow);
     SAFE_DELETE(m_pNewGrandShopWindow);
+    SAFE_DELETE(m_pNewGrandStatsWindow);
     SAFE_DELETE(m_pNewLootFilterWindow);
     SAFE_DELETE(m_pNewKeyBindingsWindow);
     SAFE_DELETE(m_pNewJewelBankWindow);
@@ -1081,6 +1090,11 @@ void CSystem::Show(DWORD dwKey)
     {
         HideAllGroupA();
         m_pNewGrandShopWindow->OpenningProcess();
+    }
+    else if (dwKey == INTERFACE_GRAND_STATS)
+    {
+        HideAllGroupA();
+        m_pNewGrandStatsWindow->OpenningProcess();
     }
     else if (dwKey == INTERFACE_LOOT_FILTER)
     {
@@ -1586,6 +1600,10 @@ void CSystem::Hide(DWORD dwKey)
     {
         m_pNewGrandShopWindow->ClosingProcess();
     }
+    else if (dwKey == INTERFACE_GRAND_STATS)
+    {
+        m_pNewGrandStatsWindow->ClosingProcess();
+    }
     else if (dwKey == INTERFACE_LOOT_FILTER)
     {
         m_pNewLootFilterWindow->ClosingProcess();
@@ -1842,6 +1860,7 @@ void CSystem::HideAllGroupA()
         INTERFACE_SOLO_KALIMA,
         INTERFACE_RENA_SHOP,
         INTERFACE_GRAND_SHOP,
+        INTERFACE_GRAND_STATS,
         INTERFACE_GM_PANEL,
         INTERFACE_TITLES,
         INTERFACE_JEWEL_BANK,
@@ -1903,6 +1922,7 @@ void CSystem::HideAllGroupB()
         INTERFACE_SOLO_KALIMA,
         INTERFACE_RENA_SHOP,
         INTERFACE_GRAND_SHOP,
+        INTERFACE_GRAND_STATS,
         INTERFACE_GM_PANEL,
         INTERFACE_TITLES,
         INTERFACE_JEWEL_BANK,
@@ -2551,6 +2571,11 @@ CRenaShopWindow* CSystem::GetUI_NewRenaShopWindow() const
 CGrandShopWindow* CSystem::GetUI_NewGrandShopWindow() const
 {
     return m_pNewGrandShopWindow;
+}
+
+CGrandStatsWindow* CSystem::GetUI_NewGrandStatsWindow() const
+{
+    return m_pNewGrandStatsWindow;
 }
 
 CLootFilterWindow* CSystem::GetUI_NewLootFilterWindow() const

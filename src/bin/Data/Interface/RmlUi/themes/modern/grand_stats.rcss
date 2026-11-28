@@ -1,0 +1,137 @@
+/* Modern theme for CGrandStatsWindow (the Grand stat points window, /grstats): docked_panel_frame.rcss's forged panel
+   (linked first), here 360px wide at the full dock height, the modern exit button, forged rows, fields and buttons in
+   the look of the Grand Reset shop (grand_shop.rcss). Geometry is the legacy one: reference px inside #panel, physical
+   px (reference px times --root-scale) inside the pane. */
+
+#panel { width: 360px; height: 432px; pointer-events: auto; }
+
+.sharp-text { display: block; position: absolute; white-space: nowrap; text-align: left; transform-origin: left top; }
+
+#btn_exit {
+	position: absolute;
+	left: 13px;
+	top: 392px;
+	width: 36px;
+	height: 28px;
+	background-color: token(surface-raised);
+	border: 1px token(border-frame);
+	border-radius: token(radius-sm)px;
+	pointer-events: auto;
+}
+#btn_exit:hover { border-color: token(accent-steel-hover); }
+
+.gst-title { left: 0; top: 12px; text-align: center; font-weight: bold; pointer-events: none; color: token(accent-gold); }
+#gst_counts { left: 12px; top: 34px; font-weight: bold; pointer-events: none; color: token(accent-gold); }
+#gst_points { left: 12px; top: 52px; pointer-events: none; color: token(text-secondary); }
+
+#gst_body { left: 12px; top: 74px; --flow-w: 336px; line-height: 1.12; }
+/* The page not shown: .sharp-text's display above wins over base.rcss's .hidden (same specificity, later sheet). */
+#gst_body.hidden { display: none; }
+
+.gst-row {
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	box-sizing: border-box;
+	height: calc(26px * var(--root-scale));
+	margin-bottom: calc(2px * var(--root-scale));
+	padding: 0 calc(2px * var(--root-scale));
+	border-radius: token(radius-sm)px;
+	background-color: rgba(255, 255, 255, 8);
+}
+.gst-head { height: calc(18px * var(--root-scale)); background-color: transparent; pointer-events: none; }
+.gst-name { display: block; flex: 0 0 auto; width: calc(76px * var(--root-scale)); white-space: nowrap; color: token(text-secondary); }
+.gst-in {
+	display: block;
+	flex: 0 0 auto;
+	width: calc(60px * var(--root-scale));
+	text-align: right;
+	white-space: nowrap;
+	font-weight: bold;
+	color: token(accent-gold);
+}
+.gst-head .gst-name, .gst-head .gst-in, .gst-head-add { font-weight: normal; color: token(text-muted); }
+.gst-head-add { display: block; flex: 1 1 auto; margin-left: calc(8px * var(--root-scale)); white-space: nowrap; }
+
+.gst-field {
+	flex: 0 0 auto;
+	width: calc(56px * var(--root-scale));
+	height: calc(20px * var(--root-scale));
+	line-height: calc(18px * var(--root-scale));
+	margin-left: calc(6px * var(--root-scale));
+	padding: 0 calc(3px * var(--root-scale));
+	text-align: right;
+	pointer-events: auto;
+}
+.gst-field.off { opacity: 0.4; pointer-events: none; }
+
+.gst-btn {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	flex: 0 0 auto;
+	box-sizing: border-box;
+	height: calc(20px * var(--root-scale));
+	margin-left: calc(4px * var(--root-scale));
+	cursor: pointer;
+	pointer-events: auto;
+	background-color: token(surface-raised);
+	border: 1px token(border-frame);
+	border-radius: token(radius-sm)px;
+}
+.gst-btn:hover { border-color: token(accent-steel-hover); }
+.gst-btn:active { background-color: token(surface-recessed); }
+.gst-btn.off { opacity: 0.4; pointer-events: none; }
+.gst-btn-small { width: calc(40px * var(--root-scale)); }
+.gst-btn-wide { width: calc(44px * var(--root-scale)); }
+.gst-btn-label { display: block; white-space: nowrap; font-weight: bold; pointer-events: none; color: token(text-primary); }
+
+.gst-actions {
+	display: flex;
+	flex-direction: row;
+	justify-content: center;
+	align-items: center;
+	margin: calc(4px * var(--root-scale)) 0 calc(6px * var(--root-scale)) 0;
+}
+.gst-btn-action {
+	width: calc(104px * var(--root-scale));
+	height: calc(26px * var(--root-scale));
+	margin: 0 calc(8px * var(--root-scale));
+}
+
+.gst-hint { display: block; white-space: nowrap; color: token(text-secondary); }
+.gst-hint.good { color: token(semantic-success); }
+.gst-hint.bad { color: token(semantic-danger); }
+.gst-why { display: block; white-space: nowrap; color: token(semantic-danger); }
+
+/* The Grand Reset shop's button, at the exit button's height on the right. */
+.gst-shop {
+	position: absolute;
+	left: 228px;
+	top: 392px;
+	width: 120px;
+	height: 28px;
+	box-sizing: border-box;
+	cursor: pointer;
+	pointer-events: auto;
+	background-color: token(surface-raised);
+	border: 1px token(border-frame);
+	border-radius: token(radius-sm)px;
+}
+.gst-shop:hover { border-color: token(accent-steel-hover); }
+.gst-shop:active { background-color: token(surface-recessed); }
+.gst-shop-label { font-weight: bold; pointer-events: none; color: token(text-primary); }
+
+/* Lengths inside counter-scaled layers: reference px times the panel's --root-scale. */
+.gst-title { width: calc(100% * var(--root-scale)); }
+#gst_counts, #gst_points { width: calc(336px * var(--root-scale)); }
+
+/* Phones: taller rows, fields and buttons for a finger. */
+@media (theme: mobile) {
+	.gst-row { height: calc(34px * var(--root-scale)); margin-bottom: calc(3px * var(--root-scale)); }
+	.gst-head { height: calc(18px * var(--root-scale)); }
+	.gst-field, .gst-btn { height: calc(30px * var(--root-scale)); }
+	.gst-field { line-height: calc(28px * var(--root-scale)); }
+	.gst-btn-action { height: calc(36px * var(--root-scale)); }
+	.gst-shop { top: 388px; height: 34px; }
+}

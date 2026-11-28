@@ -15677,7 +15677,7 @@
     <value>Купить</value>
   </data>
   <data name="GrandShopBoundNote" xml:space="preserve">
-    <value>Купленные вещи привязаны к аккаунту: их нельзя передать, продать на аукционе или выбросить; хранилище можно.</value>
+    <value>Все вещи магазина привязаны к аккаунту (Bound to account): нельзя передать, продать в личной лавке или на аукционе, выбросить и положить в банк камней; можно хранилище, хаос-машина и продажа NPC.</value>
   </data>
   <data name="GrandShopBoundToAccount" xml:space="preserve">
     <value>Привязано к аккаунту</value>
@@ -15701,7 +15701,91 @@
     <value>Ничего не продаётся.</value>
   </data>
   <data name="GrandShopConfirm" xml:space="preserve">
-    <value>Купить %ls за %ls Знаков Гранда? Вещь будет привязана к аккаунту.</value>
+    <value>Купить %ls за %ls Знаков Гранда?</value>
+  </data>
+  <data name="GrandShopFilterAll" xml:space="preserve">
+    <value>Все</value>
+  </data>
+  <data name="GrandShopFilterWizard" xml:space="preserve">
+    <value>DW</value>
+  </data>
+  <data name="GrandShopFilterKnight" xml:space="preserve">
+    <value>DK</value>
+  </data>
+  <data name="GrandShopFilterElf" xml:space="preserve">
+    <value>Эльф</value>
+  </data>
+  <data name="GrandShopFilterGladiator" xml:space="preserve">
+    <value>MG</value>
+  </data>
+  <data name="GrandShopFilterLord" xml:space="preserve">
+    <value>DL</value>
+  </data>
+  <data name="GrandShopStatsButton" xml:space="preserve">
+    <value>Очки Гранда</value>
+  </data>
+  <data name="GrandShopRandomOptions" xml:space="preserve">
+    <value>Удача, опция и бонус древней вещи — случайно при покупке</value>
+  </data>
+  <data name="GrandStatsTitle" xml:space="preserve">
+    <value>Очки Гранда</value>
+  </data>
+  <data name="GrandStatsCounts" xml:space="preserve">
+    <value>Гранд-ресетов: %d, по %ls очков за каждый</value>
+  </data>
+  <data name="GrandStatsPoints" xml:space="preserve">
+    <value>Очков: %ls, свободно: %ls</value>
+  </data>
+  <data name="GrandStatsNoAnswer" xml:space="preserve">
+    <value>Сервер не присылает данные очков Гранда.</value>
+  </data>
+  <data name="GrandStatsHeadStat" xml:space="preserve">
+    <value>Стат</value>
+  </data>
+  <data name="GrandStatsHeadInvested" xml:space="preserve">
+    <value>Вложено</value>
+  </data>
+  <data name="GrandStatsHeadAdd" xml:space="preserve">
+    <value>Добавить</value>
+  </data>
+  <data name="GrandStatsStrength" xml:space="preserve">
+    <value>Сила</value>
+  </data>
+  <data name="GrandStatsAgility" xml:space="preserve">
+    <value>Ловкость</value>
+  </data>
+  <data name="GrandStatsVitality" xml:space="preserve">
+    <value>Живучесть</value>
+  </data>
+  <data name="GrandStatsEnergy" xml:space="preserve">
+    <value>Энергия</value>
+  </data>
+  <data name="GrandStatsCommand" xml:space="preserve">
+    <value>Командование</value>
+  </data>
+  <data name="GrandStatsAll" xml:space="preserve">
+    <value>Все</value>
+  </data>
+  <data name="GrandStatsApply" xml:space="preserve">
+    <value>Вложить</value>
+  </data>
+  <data name="GrandStatsResetAll" xml:space="preserve">
+    <value>Сбросить</value>
+  </data>
+  <data name="GrandStatsShop" xml:space="preserve">
+    <value>Магазин Гранда</value>
+  </data>
+  <data name="GrandStatsNothing" xml:space="preserve">
+    <value>Впишите, сколько очков вложить в стат.</value>
+  </data>
+  <data name="GrandStatsTooMany" xml:space="preserve">
+    <value>Свободно только %ls очков.</value>
+  </data>
+  <data name="GrandStatsResetConfirm" xml:space="preserve">
+    <value>Вернуть все %ls очков Гранда из статов? Они снова станут свободными.</value>
+  </data>
+  <data name="GrandStatsResetAccept" xml:space="preserve">
+    <value>Сбросить</value>
   </data>
   <data name="HelpSkynetKeysHeading" xml:space="preserve">
     <value>MU Skynet</value>

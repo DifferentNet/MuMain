@@ -2230,6 +2230,18 @@ static void RenderItemInfo(const UI::Scaling::Transform& screen, int sx, int sy,
         }
     }
 
+    // MU Moldova: a Grand Reset shop piece not bought yet shows level 0 and no options; the server rolls its luck,
+    // option and ancient bonus at the purchase (GrandShop.cs, GrandItemFactory).
+    if (Inventype == mu::ui::window::TOOLTIP_TYPE_GRAND_SHOP)
+    {
+        wcsncpy(TextList[TextNum], I18N::Game::GrandShopRandomOptions, 100);
+        TextList[TextNum][99] = L'\0';
+        TextListColor[TextNum] = TEXT_COLOR_YELLOW;
+        TextBold[TextNum] = false;
+        TextNum++;
+        mu_swprintf(TextList[TextNum], L"\n"); TextNum++; SkipNum++;
+    }
+
     if (GameLogic::Items::IsSecondClassQuestItem(ip))
     {
         if (ip->Type == ITEM_SCROLL_OF_EMPEROR_RING_OF_HONOR)

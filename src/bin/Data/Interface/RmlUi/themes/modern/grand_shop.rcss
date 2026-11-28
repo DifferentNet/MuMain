@@ -1,5 +1,6 @@
 /* Modern theme for CGrandShopWindow (the Grand Reset shop of ancient sets): docked_panel_frame.rcss's forged panel
-   (linked first), here 400px wide at the full dock height, the modern exit button, forged rows and buttons in the
+   (linked first), here 400px wide at the full dock height, the modern exit button and the Grand stat points button,
+   the class filter, the warning about the account binding, forged rows and buttons in the
    look of the Rena shop (rena_shop.rcss). Geometry is the legacy one: reference px inside #panel, physical px
    (reference px times --root-scale) inside the panes. */
 
@@ -23,12 +24,34 @@
 .gs-title { left: 0; top: 12px; text-align: center; font-weight: bold; pointer-events: none; color: token(accent-gold); }
 #gs_marks { left: 12px; top: 34px; font-weight: bold; pointer-events: none; color: token(accent-gold); }
 
+/* The class filter: six buttons in a row under the balance. */
+#gs_filters { left: 12px; top: 52px; --flow-w: 376px; display: flex; flex-direction: row; }
+.gs-filter {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	flex: 0 0 auto;
+	box-sizing: border-box;
+	width: calc(56px * var(--root-scale));
+	height: calc(19px * var(--root-scale));
+	margin-right: calc(8px * var(--root-scale));
+	cursor: pointer;
+	pointer-events: auto;
+	border: 1px token(border-frame);
+	border-radius: token(radius-sm)px;
+	background-color: token(surface-raised);
+}
+.gs-filter-label { display: block; white-space: nowrap; font-weight: bold; pointer-events: none; color: token(text-secondary); }
+.gs-filter:hover { border-color: token(accent-steel-hover); }
+.gs-filter.selected { background-color: rgba(255, 200, 90, 40); border-color: token(accent-gold); }
+.gs-filter.selected .gs-filter-label { color: token(accent-gold); }
+
 /* The panes and the icons' target under the pieces' one. */
-.gs-items { position: absolute; left: 144px; top: 56px; width: 244px; height: 228px; pointer-events: none; }
-#gs_sets { left: 12px; top: 56px; --flow-w: 124px; line-height: 1.12; height: calc(228px * var(--root-scale)); }
-#gs_pieces { left: 144px; top: 56px; --flow-w: 244px; line-height: 1.12; height: calc(228px * var(--root-scale)); }
+.gs-items { position: absolute; left: 144px; top: 74px; width: 244px; height: 196px; pointer-events: none; }
+#gs_sets { left: 12px; top: 74px; --flow-w: 124px; line-height: 1.12; height: calc(196px * var(--root-scale)); }
+#gs_pieces { left: 144px; top: 74px; --flow-w: 244px; line-height: 1.12; height: calc(196px * var(--root-scale)); }
 /* The panes not shown: .sharp-text's display above wins over base.rcss's .hidden (same specificity, later sheet). */
-#gs_items.hidden, #gs_sets.hidden, #gs_pieces.hidden { display: none; }
+#gs_items.hidden, #gs_sets.hidden, #gs_pieces.hidden, #gs_filters.hidden { display: none; }
 
 .gs-set {
 	display: flex;
@@ -68,9 +91,9 @@
 	margin-right: calc(5px * var(--root-scale));
 	border: calc(1px * var(--root-scale)) token(border-frame);
 	border-radius: token(radius-sm)px;
-	pointer-events: none;
+	pointer-events: auto;
 }
-.gs-text { display: block; flex: 1 1 auto; pointer-events: none; }
+.gs-text { display: block; flex: 1 1 auto; pointer-events: auto; }
 .gs-name { display: block; white-space: nowrap; font-weight: bold; color: token(accent-gold); }
 .gs-price { display: block; white-space: nowrap; color: token(text-secondary); }
 
@@ -94,13 +117,53 @@
 .gs-buy.off:hover { border-color: token(border-frame); }
 .gs-buy-label { display: block; white-space: nowrap; font-weight: bold; pointer-events: none; color: token(text-primary); }
 
-#gs_hint { left: 12px; top: 292px; --flow-w: 376px; line-height: 1.12; pointer-events: none; }
+/* The warning that everything bought is bound to the account (ghinzuro 2026-11-28): bold in the warning colour on a
+   red band, right under the list, so it is not read as a footnote. Up to 4 lines (MaxNoteLines). */
+#gs_note {
+	left: 12px;
+	top: 276px;
+	--flow-w: 376px;
+	line-height: 1.12;
+	padding: calc(3px * var(--root-scale)) 0;
+	background-color: rgba(150, 30, 10, 80);
+	border-top: 1px token(semantic-warning);
+	border-bottom: 1px token(semantic-warning);
+	pointer-events: none;
+}
+.gs-note { display: block; white-space: nowrap; font-weight: bold; color: token(semantic-warning); }
+#gs_hint { left: 12px; top: 346px; --flow-w: 376px; line-height: 1.12; pointer-events: none; }
 .gs-hint { display: block; white-space: nowrap; color: token(text-secondary); }
 .gs-hint.good { color: token(semantic-success); }
 .gs-hint.bad { color: token(semantic-danger); }
-#gs_note { left: 12px; top: 336px; --flow-w: 376px; line-height: 1.12; pointer-events: none; }
-.gs-note { display: block; white-space: nowrap; color: token(text-muted); }
+
+/* The Grand stat points button (/grstats), at the exit button's height on the right. */
+.gs-stats {
+	position: absolute;
+	left: 268px;
+	top: 392px;
+	width: 120px;
+	height: 28px;
+	box-sizing: border-box;
+	cursor: pointer;
+	pointer-events: auto;
+	background-color: token(surface-raised);
+	border: 1px token(border-frame);
+	border-radius: token(radius-sm)px;
+}
+.gs-stats:hover { border-color: token(accent-steel-hover); }
+.gs-stats:active { background-color: token(surface-recessed); }
+.gs-stats-label { font-weight: bold; pointer-events: none; color: token(text-primary); }
 
 /* Lengths inside counter-scaled layers: reference px times the panel's --root-scale. */
 .gs-title { width: calc(100% * var(--root-scale)); }
 #gs_marks { width: calc(376px * var(--root-scale)); }
+
+/* Phones: taller set rows, taller pieces and a bigger Buy button for a finger (the panes scroll, scroll-pane in
+   grand_shop.rml); the piece's name and price are fitted narrower in C++ (PHONE_ITEM_NAME_WIDTH). */
+@media (theme: mobile) {
+	.gs-set { height: calc(36px * var(--root-scale)); margin-bottom: calc(3px * var(--root-scale)); }
+	.gs-piece { height: calc(46px * var(--root-scale)); }
+	.gs-buy { width: calc(64px * var(--root-scale)); height: calc(40px * var(--root-scale)); }
+	.gs-filter { height: calc(20px * var(--root-scale)); }
+	.gs-stats { top: 388px; height: 34px; }
+}

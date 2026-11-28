@@ -166,6 +166,7 @@ constexpr DocumentPlacement Placements[] = {
     {"solo_kalima.rml", 10.65f, MainScene},
     {"rena_shop.rml", 10.65f, MainScene},
     {"grand_shop.rml", 10.65f, MainScene},
+    {"grand_stats.rml", 10.65f, MainScene},
     {"jewel_bank.rml", 10.65f, MainScene},
     {"gm_panel.rml", 10.65f, MainScene},
     {"auction.rml", 10.65f, MainScene},

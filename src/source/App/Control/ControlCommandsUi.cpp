@@ -67,6 +67,7 @@ constexpr NamedWindow Windows[] = {
     {"solo_kalima", mu::ui::window::INTERFACE_SOLO_KALIMA},
     {"rena_shop", mu::ui::window::INTERFACE_RENA_SHOP},
     {"grand_shop", mu::ui::window::INTERFACE_GRAND_SHOP},
+    {"grand_stats", mu::ui::window::INTERFACE_GRAND_STATS},
     {"loot_filter", mu::ui::window::INTERFACE_LOOT_FILTER},
     {"key_bindings", mu::ui::window::INTERFACE_KEY_BINDINGS},
     {"jewel_bank", mu::ui::window::INTERFACE_JEWEL_BANK},

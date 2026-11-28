@@ -30,6 +30,17 @@ struct GrandShopSet
 
 // A piece of the shown set: the id of the box its 3D icon is drawn into, its name and price, the Buy button's state
 // and, while the button is off, why. `index` is its place in the shown set; the click carries it back.
+// A button of the class filter row (All, DW, DK, Elf, MG, DL): its label, its place (the click carries it back) and
+// whether it is the picked one.
+struct GrandShopFilter
+{
+    GrandShopLine label;
+    int index = 0;
+    bool selected = false;
+
+    bool operator==(const GrandShopFilter&) const = default;
+};
+
 struct GrandShopItem
 {
     Rml::String id;
@@ -48,6 +59,7 @@ struct GrandShopRmlModel
     // The Grand Marks balance, or the "asking" / "no answer" text while there is no data.
     GrandShopLine marks;
     bool hasInfo = false;
+    std::vector<GrandShopFilter> filters;
     std::vector<GrandShopSet> sets;
     std::vector<GrandShopItem> items;
     GrandShopLine topLabel;
@@ -55,8 +67,10 @@ struct GrandShopRmlModel
     // The last answer or why a button is off, on as many lines as it needs (3 at most): 0 info, 1 good, 2 bad.
     std::vector<GrandShopLine> hint;
     int hintKind = 0;
-    // The standing note about the account binding.
+    // The standing warning that everything bought is bound to the account (ghinzuro 2026-11-28: not a small note).
     std::vector<GrandShopLine> note;
+    // The button that opens the Grand stat points window (/grstats).
+    GrandShopLine statsLabel;
 
     Rml::String exitTooltip;
 };

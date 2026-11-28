@@ -7,11 +7,15 @@
 #include "Engine/Object/ZzzCharacter.h"
 #include "Engine/Object/ZzzInfomation.h"
 #include "Engine/Object/ZzzInventory.h"
+#include "GameLogic/Character/GrandStatsWindowLink.h"
 #include "GameLogic/Events/GrandShop.h"
 #include "GameLogic/Items/CSItemOption.h"
 #include "UI/Core/WindowSystem.h"
 #include "UI/Dialogs/ConfirmRequest.h"
+#include "UI/Inventory/InventoryCtrl.h"
+#include "UI/Inventory/ItemMng.h"
 #include "UI/Mobile/InterfaceMode.h"
+#include "UI/Tooltip/LegacyTextListTooltip.h"
 
 #include "Core/Utilities/StringUtils.h"
 #include "Render/Text/CUIRenderText.h"
@@ -31,6 +35,7 @@
 
 using namespace SEASON3B;
 using namespace mu::ui::window;
+using GameLogic::GrandShop::ClassFilter;
 using GameLogic::GrandShop::Grand;
 using GameLogic::GrandShop::Kind;
 using GameLogic::GrandShop::Line;
@@ -41,10 +46,12 @@ namespace
 constexpr auto AnswerTimeout = std::chrono::seconds(5);
 // The line above the note takes this many lines at most: the server's refusals are longer than one.
 constexpr size_t MaxHintLines = 3;
-// The standing note takes this many lines at most.
-constexpr size_t MaxNoteLines = 3;
+// The warning about the account binding takes this many lines at most.
+constexpr size_t MaxNoteLines = 4;
 constexpr wchar_t JewelKey[] = L"jewel";
 constexpr int NoSelection = -1;
+// The colour of the binding phrase in the purchase's confirmation: the warning's orange (grand_shop.rcss).
+const unsigned long BoundLineColor = RGBA(255, 170, 80, 255);
 
 enum eHINT_KIND
 {
@@ -90,9 +97,9 @@ GrandShopLine MakeLine(const std::wstring& text, int width, bool bold = false)
 }
 
 // The text word by word on lines of the width, maxLines at most (the last one takes the rest).
-std::vector<std::wstring> WrapWords(const std::wstring& text, int width, size_t maxLines)
+std::vector<std::wstring> WrapWords(const std::wstring& text, int width, size_t maxLines, bool bold)
 {
-    g_pRenderText->SetFont(g_hFont);
+    g_pRenderText->SetFont(bold ? g_hFontBold : g_hFont);
     std::vector<std::wstring> lines;
     std::wstring current;
     size_t start = 0;
@@ -121,11 +128,11 @@ std::vector<std::wstring> WrapWords(const std::wstring& text, int width, size_t 
     return lines;
 }
 
-std::vector<GrandShopLine> MakeWrapped(const std::wstring& text, size_t maxLines)
+std::vector<GrandShopLine> MakeWrapped(const std::wstring& text, size_t maxLines, bool bold = false)
 {
     std::vector<GrandShopLine> lines;
-    for (const auto& part : WrapWords(text, CGrandShopWindow::CONTENT_WIDTH, maxLines))
-        lines.push_back(MakeLine(part, CGrandShopWindow::CONTENT_WIDTH));
+    for (const auto& part : WrapWords(text, CGrandShopWindow::CONTENT_WIDTH, maxLines, bold))
+        lines.push_back(MakeLine(part, CGrandShopWindow::CONTENT_WIDTH, bold));
     return lines;
 }
 
@@ -151,6 +158,37 @@ std::wstring ItemName(const Line& line)
 
     const std::wstring itemName = ItemAttribute[type].Name;
     return line.LineKind == Kind::Jewel || line.SetName.empty() ? itemName : line.SetName + L" " + itemName;
+}
+
+// The item's class requirements (ITEM_ATTRIBUTE::RequireClass); none for a type the client doesn't know.
+GameLogic::GrandShop::ClassRequirements RequirementsOf(const Line& line)
+{
+    GameLogic::GrandShop::ClassRequirements required{};
+    const int type = PieceItemType(line);
+    if (type < 0 || type >= MAX_ITEM)
+        return required;
+    for (size_t i = 0; i < required.size(); ++i)
+        required[i] = ItemAttribute[type].RequireClass[i];
+    return required;
+}
+
+const wchar_t* FilterLabel(ClassFilter filter)
+{
+    switch (filter)
+    {
+    case ClassFilter::Wizard:
+        return I18N::Game::GrandShopFilterWizard;
+    case ClassFilter::Knight:
+        return I18N::Game::GrandShopFilterKnight;
+    case ClassFilter::Elf:
+        return I18N::Game::GrandShopFilterElf;
+    case ClassFilter::MagicGladiator:
+        return I18N::Game::GrandShopFilterGladiator;
+    case ClassFilter::DarkLord:
+        return I18N::Game::GrandShopFilterLord;
+    default:
+        return I18N::Game::GrandShopFilterAll;
+    }
 }
 
 std::wstring SetKeyOf(const Line& line)
@@ -181,6 +219,12 @@ void BindLineStructs(Rml::DataModelConstructor& c)
 
 void BindListStructs(Rml::DataModelConstructor& c)
 {
+    auto filterType = c.RegisterStruct<GrandShopFilter>();
+    filterType.RegisterMember("label", &GrandShopFilter::label);
+    filterType.RegisterMember("index", &GrandShopFilter::index);
+    filterType.RegisterMember("selected", &GrandShopFilter::selected);
+    c.RegisterArray<std::vector<GrandShopFilter>>();
+
     auto setType = c.RegisterStruct<GrandShopSet>();
     setType.RegisterMember("name", &GrandShopSet::name);
     setType.RegisterMember("top", &GrandShopSet::top);
@@ -221,6 +265,7 @@ bool mu::ui::window::CGrandShopWindow::Create(CManager* pNewUIMng)
 void mu::ui::window::CGrandShopWindow::Release()
 {
     m_ItemTarget.Disable();
+    ReleaseTooltipItem();
     if (m_pNewUIMng)
     {
         m_pNewUIMng->RemoveUIObj(this);
@@ -246,11 +291,14 @@ void mu::ui::window::CGrandShopWindow::OpenningProcess()
     m_seenAnswers = Grand().Answers();
     m_showAnswer = false;
     m_pickedSet.clear();
+    m_hoveredItem = NoSelection;
 }
 
 void mu::ui::window::CGrandShopWindow::ClosingProcess()
 {
     m_ItemTarget.Disable();
+    m_hoveredItem = NoSelection;
+    SyncTooltipItem();
 }
 
 bool mu::ui::window::CGrandShopWindow::UpdateMouseEvent()
@@ -279,23 +327,41 @@ bool mu::ui::window::CGrandShopWindow::Update()
     const bool exit = std::exchange(m_pendingExit, false);
     const int set = std::exchange(m_pendingSet, NoSelection);
     const int buy = std::exchange(m_pendingBuy, NoSelection);
+    const int filter = std::exchange(m_pendingFilter, NoSelection);
+    const bool stats = std::exchange(m_pendingStats, false);
     if (IsVisible())
     {
-        TakeClicks(exit, set, buy);
+        TakeClicks(exit, set, buy, filter, stats);
         TakeAnswers();
     }
 
     SyncRmlModel();
+    SyncTooltipItem();
     return true;
 }
 
-void mu::ui::window::CGrandShopWindow::TakeClicks(bool exit, int set, int buy)
+void mu::ui::window::CGrandShopWindow::TakeClicks(bool exit, int set, int buy, int filter, bool stats)
 {
     if (exit)
     {
         g_pNewUISystem->Hide(mu::ui::window::INTERFACE_GRAND_SHOP);
         PlayBuffer(SOUND_CLICK01);
         return;
+    }
+
+    // The server answers /grstats with the window's line, which opens the Grand stat points window.
+    if (stats)
+    {
+        PlayBuffer(SOUND_CLICK01);
+        GameLogic::GrandStatsWindow::OpenWindow();
+        return;
+    }
+
+    if (filter >= 0 && filter < GameLogic::GrandShop::ClassFilterCount)
+    {
+        m_filter = static_cast<ClassFilter>(filter);
+        m_hoveredItem = NoSelection;
+        PlayBuffer(SOUND_CLICK01);
     }
 
     if (set >= 0 && set < static_cast<int>(m_setKeys.size()))
@@ -323,14 +389,17 @@ void mu::ui::window::CGrandShopWindow::AskToBuy(const Line& line)
 {
     PlayBuffer(SOUND_CLICK01);
 
+    // The name, the price and the binding: buying only after Yes (ghinzuro 2026-11-28).
     UI::Dialogs::ConfirmRequest request;
     request.lines.push_back({Printf(I18N::Game::GrandShopConfirm, ItemName(line).c_str(), Thousands(line.Price).c_str()), false});
+    request.lines.push_back({I18N::Game::GrandShopBoundNote, true, BoundLineColor});
     request.acceptLabel = I18N::Game::GrandShopBuy;
     request.cancellable = true;
     request.onAccept = [key = line.Key]
     {
         Grand().Buy(key);
     };
+    request.tag = "grand_shop_buy";
     m_showAnswer = false;
     UI::Dialogs::ShowConfirm(std::move(request));
 }
@@ -346,8 +415,77 @@ void mu::ui::window::CGrandShopWindow::TakeAnswers()
 
 bool mu::ui::window::CGrandShopWindow::Render()
 {
-    // Nothing native: the frame, the lines and the buttons are RmlUi. Kept because CObject requires it.
+    // The frame, the lines and the buttons are RmlUi and the icons are drawn by m_ItemTarget; only the hovered
+    // piece's tooltip is a native call, at the top middle of its icon like the inventory's.
+    if (!IsVisible() || m_tooltipItem == nullptr || m_hoveredItem < 0
+        || m_hoveredItem >= static_cast<int>(m_shownIcons.size()))
+        return true;
+
+    Rml::ElementDocument* document = m_RmlView.Document();
+    Rml::Element* icon = document != nullptr ? document->GetElementById(m_shownIcons[static_cast<size_t>(m_hoveredItem)].id) : nullptr;
+    Rml::Vector2f offset;
+    Rml::Vector2f size;
+    if (icon != nullptr && UI::RmlBridge::DrawnBox(*icon, Rml::BoxArea::Border, offset, size))
+    {
+        // The jewel is the jewel; only a set piece gets its options at the purchase.
+        const int tooltipType = m_shownIcons[static_cast<size_t>(m_hoveredItem)].setType > 0
+                                    ? mu::ui::window::TOOLTIP_TYPE_GRAND_SHOP
+                                    : mu::ui::window::UNKNOWN_TOOLTIP_TYPE;
+        ::RenderItemInfoAtPx(offset.x + size.x / 2.f, offset.y, m_tooltipItem, false, tooltipType);
+    }
     return true;
+}
+
+void mu::ui::window::CGrandShopWindow::SyncTooltipItem()
+{
+    std::wstring key;
+    if (IsVisible() && m_hoveredItem >= 0 && m_hoveredItem < static_cast<int>(m_itemKeys.size())
+        && UI::RmlBridge::IsPointerOver(m_RmlView.Document()))
+        key = m_itemKeys[static_cast<size_t>(m_hoveredItem)];
+    if (key == m_tooltipKey && (m_tooltipItem != nullptr || key.empty()))
+        return;
+
+    const bool hadTooltip = m_tooltipItem != nullptr;
+    ReleaseTooltipItem();
+    const auto& lines = Grand().Lines();
+    const auto found = std::find_if(lines.begin(), lines.end(), [&key](const Line& line) { return line.Key == key; });
+    const int type = found != lines.end() ? PieceItemType(*found) : -1;
+    if (key.empty() || type < 0 || type >= MAX_ITEM)
+    {
+        // The shared tooltip stays up until it is hidden; only this window's, once.
+        if (hadTooltip)
+            UI::Tooltip::HideLegacyTextList();
+        return;
+    }
+
+    // The piece as the server makes it, before its options are rolled (GrandShop.cs, GrandItemFactory): level 0, the
+    // skill where the item has one, ancient of its set, full durability; everything bought is bound to the account
+    // (the 380 flag: "Bound to account").
+    const bool jewel = found->LineKind == Kind::Jewel;
+    ItemCreationParams params = {};
+    params.Group = found->Group;
+    params.Number = found->Number;
+    params.Level = 0;
+    params.Durability = 1;
+    params.WithSkill = !jewel && ItemAttribute[type].m_wSkillIndex != 0;
+    params.IsAncient = !jewel && found->SetType > 0;
+    params.AncientDiscriminator = static_cast<BYTE>(jewel ? 0 : found->SetType);
+    params.HasGuardianOption = true;
+    m_tooltipItem = g_pNewItemMng->CreateItemByParameters(&params);
+    if (m_tooltipItem != nullptr && !jewel)
+        m_tooltipItem->Durability = static_cast<BYTE>(std::min<int>(
+            CalcMaxDurability(m_tooltipItem, &ItemAttribute[type], m_tooltipItem->Level), 255));
+    m_tooltipKey = m_tooltipItem != nullptr ? key : std::wstring();
+}
+
+void mu::ui::window::CGrandShopWindow::ReleaseTooltipItem()
+{
+    if (m_tooltipItem != nullptr)
+    {
+        g_pNewItemMng->DeleteItem(m_tooltipItem);
+        m_tooltipItem = nullptr;
+    }
+    m_tooltipKey.clear();
 }
 
 void mu::ui::window::CGrandShopWindow::BindRmlModel(Rml::DataModelConstructor& c, GrandShopRmlModel& model)
@@ -357,6 +495,7 @@ void mu::ui::window::CGrandShopWindow::BindRmlModel(Rml::DataModelConstructor& c
     c.Bind("title", &model.title);
     c.Bind("marks", &model.marks);
     c.Bind("has_info", &model.hasInfo);
+    c.Bind("filters", &model.filters);
     c.Bind("sets", &model.sets);
     c.Bind("items", &model.items);
     c.Bind("top_label", &model.topLabel);
@@ -364,6 +503,7 @@ void mu::ui::window::CGrandShopWindow::BindRmlModel(Rml::DataModelConstructor& c
     c.Bind("hint", &model.hint);
     c.Bind("hint_kind", &model.hintKind);
     c.Bind("note", &model.note);
+    c.Bind("stats_label", &model.statsLabel);
     c.Bind("exit_tooltip", &model.exitTooltip);
 
     c.BindEventCallback("grand_shop_exit", [this](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList&)
@@ -374,6 +514,18 @@ void mu::ui::window::CGrandShopWindow::BindRmlModel(Rml::DataModelConstructor& c
                             if (args.size() == 1)
                                 m_pendingSet = args[0].Get<int>(NoSelection);
                         });
+    c.BindEventCallback("grand_shop_filter",
+                        [this](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList& args)
+                        {
+                            if (args.size() == 1)
+                                m_pendingFilter = args[0].Get<int>(NoSelection);
+                        });
+    c.BindEventCallback("grand_shop_stats", [this](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList&)
+                        { m_pendingStats = true; });
+    // A piece's icon or text under the pointer shows its tooltip; -1 when the pointer left it.
+    c.BindEventCallback("grand_shop_hover",
+                        [this](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList& args)
+                        { m_hoveredItem = args.size() == 1 ? args[0].Get<int>(NoSelection) : NoSelection; });
     c.BindEventCallback("grand_shop_buy",
                         [this](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList& args)
                         {
@@ -403,11 +555,14 @@ void mu::ui::window::CGrandShopWindow::SyncRmlModel()
     SyncContent();
 }
 
-std::vector<CGrandShopWindow::SetEntry> mu::ui::window::CGrandShopWindow::BuildSets(const std::vector<Line>& lines)
+std::vector<CGrandShopWindow::SetEntry> mu::ui::window::CGrandShopWindow::BuildSets(const std::vector<Line>& lines,
+                                                                                ClassFilter filter)
 {
     std::vector<SetEntry> sets;
     for (const auto& line : lines)
     {
+        if (line.LineKind != Kind::Jewel && !GameLogic::GrandShop::Fits(RequirementsOf(line), filter))
+            continue;
         const std::wstring key = SetKeyOf(line);
         auto found = std::find_if(sets.begin(), sets.end(), [&key](const SetEntry& set) { return set.key == key; });
         if (found == sets.end())
@@ -441,7 +596,8 @@ void mu::ui::window::CGrandShopWindow::SyncContent()
 {
     GrandShopRmlModel updated;
     updated.title = MakeLine(I18N::Game::GrandShopTitle, WINDOW_WIDTH, true);
-    updated.note = MakeWrapped(I18N::Game::GrandShopBoundNote, MaxNoteLines);
+    updated.note = MakeWrapped(I18N::Game::GrandShopBoundNote, MaxNoteLines, true);
+    updated.statsLabel = MakeLine(I18N::Game::GrandShopStatsButton, STATS_BUTTON_WIDTH, true);
 
     const auto& store = Grand();
     updated.hasInfo = store.HasInfo();
@@ -453,8 +609,9 @@ void mu::ui::window::CGrandShopWindow::SyncContent()
         updated.marks = MakeLine(Printf(I18N::Game::GrandShopMarks, Thousands(store.GetStatus().Marks).c_str()), CONTENT_WIDTH, true);
         updated.topLabel = MakeLine(I18N::Game::GrandShopTopMark, TOP_WIDTH, true);
         updated.buyLabel = MakeLine(I18N::Game::GrandShopBuy, BUY_WIDTH, true);
-        const auto sets = BuildSets(store.Lines());
+        const auto sets = BuildSets(store.Lines(), m_filter);
         const SetEntry* shown = ShownSet(sets);
+        SyncFilters(updated);
         SyncSets(updated, sets);
         SyncItems(updated, shown, icons);
     }
@@ -466,6 +623,15 @@ void mu::ui::window::CGrandShopWindow::SyncContent()
     SyncFoot(updated);
     m_shownIcons = std::move(icons);
     PublishModel(updated);
+}
+
+void mu::ui::window::CGrandShopWindow::SyncFilters(GrandShopRmlModel& updated) const
+{
+    for (int i = 0; i < GameLogic::GrandShop::ClassFilterCount; ++i)
+    {
+        const auto filter = static_cast<ClassFilter>(i);
+        updated.filters.push_back({MakeLine(FilterLabel(filter), FILTER_WIDTH, true), i, filter == m_filter});
+    }
 }
 
 void mu::ui::window::CGrandShopWindow::SyncSets(GrandShopRmlModel& updated, const std::vector<SetEntry>& sets)
@@ -543,6 +709,7 @@ void mu::ui::window::CGrandShopWindow::PublishModel(GrandShopRmlModel& updated)
     SyncFieldFrom(binder, &GrandShopRmlModel::title, "title", updated);
     SyncFieldFrom(binder, &GrandShopRmlModel::marks, "marks", updated);
     SyncFieldFrom(binder, &GrandShopRmlModel::hasInfo, "has_info", updated);
+    SyncFieldFrom(binder, &GrandShopRmlModel::filters, "filters", updated);
     SyncFieldFrom(binder, &GrandShopRmlModel::sets, "sets", updated);
     SyncFieldFrom(binder, &GrandShopRmlModel::items, "items", updated);
     SyncFieldFrom(binder, &GrandShopRmlModel::topLabel, "top_label", updated);
@@ -550,6 +717,7 @@ void mu::ui::window::CGrandShopWindow::PublishModel(GrandShopRmlModel& updated)
     SyncFieldFrom(binder, &GrandShopRmlModel::hint, "hint", updated);
     SyncFieldFrom(binder, &GrandShopRmlModel::hintKind, "hint_kind", updated);
     SyncFieldFrom(binder, &GrandShopRmlModel::note, "note", updated);
+    SyncFieldFrom(binder, &GrandShopRmlModel::statsLabel, "stats_label", updated);
 }
 
 void mu::ui::window::CGrandShopWindow::RenderItems(const Rml::Vector2f& offset, const Rml::Vector2f& size)

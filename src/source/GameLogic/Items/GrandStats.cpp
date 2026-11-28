@@ -10,7 +10,9 @@ namespace GameLogic::GrandStats
 {
 namespace
 {
-constexpr const wchar_t* Command = L"/grstats sync";
+// "win": this client has the Grand stat points window (GameLogic/Character/GrandStatsWindowState.h), so the server
+// answers its /grstats with the window line instead of the chat text.
+constexpr const wchar_t* Command = L"/grstats sync win";
 
 Items::GrandStatsLine::Points g_points;
 

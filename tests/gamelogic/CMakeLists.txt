@@ -182,6 +182,23 @@ mu_add_test(
         ${CMAKE_SOURCE_DIR}/src/source/GameLogic/Character/GrandResetCountLine.cpp
 )
 
+# The Grand stat points window's "#GRW|" and "#GRWK|" lines, its change line and its checks
+# (GameLogic/Character/GrandStatsWindowState).
+mu_add_test(
+    NAME test_grand_stats_window_state
+    SOURCES
+        test_grand_stats_window_state.cpp
+        ${CMAKE_SOURCE_DIR}/src/source/GameLogic/Character/GrandStatsWindowState.cpp
+)
+
+# The Grand Reset shop's class filter (GameLogic/Events/GrandShopClassFilter).
+mu_add_test(
+    NAME test_grand_shop_class_filter
+    SOURCES
+        test_grand_shop_class_filter.cpp
+        ${CMAKE_SOURCE_DIR}/src/source/GameLogic/Events/GrandShopClassFilter.cpp
+)
+
 # The character window's "Skill Damage: N %" for the Dark Knight, Magic Gladiator and Dark Lord
 # (GameLogic/Skills/SkillDamagePercent.h).
 mu_add_test(

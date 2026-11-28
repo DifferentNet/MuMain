@@ -16100,7 +16100,7 @@
     <value>Buy</value>
   </data>
   <data name="GrandShopBoundNote" xml:space="preserve">
-    <value>Bought items are bound to the account: they cannot be traded, sold at the auction or dropped; the vault is allowed.</value>
+    <value>All items of this shop are bound to the account (Bound to account): they cannot be traded, sold in a personal store or at the auction, dropped or put in the jewel bank; the vault, the Chaos Machine and selling to an NPC are allowed.</value>
   </data>
   <data name="GrandShopBoundToAccount" xml:space="preserve">
     <value>Bound to account</value>
@@ -16124,7 +16124,119 @@
     <value>Nothing for sale.</value>
   </data>
   <data name="GrandShopConfirm" xml:space="preserve">
-    <value>Buy %ls for %ls Grand Marks? It will be bound to your account.</value>
+    <value>Buy %ls for %ls Grand Marks?</value>
+  </data>
+  <data name="GrandShopFilterAll" xml:space="preserve">
+    <value>All</value>
+    <comment>Grand Reset shop: class filter button, every set (2026-11-28)</comment>
+  </data>
+  <data name="GrandShopFilterWizard" xml:space="preserve">
+    <value>DW</value>
+    <comment>Grand Reset shop: class filter button, Dark Wizard</comment>
+  </data>
+  <data name="GrandShopFilterKnight" xml:space="preserve">
+    <value>DK</value>
+    <comment>Grand Reset shop: class filter button, Dark Knight</comment>
+  </data>
+  <data name="GrandShopFilterElf" xml:space="preserve">
+    <value>Elf</value>
+    <comment>Grand Reset shop: class filter button, Fairy Elf</comment>
+  </data>
+  <data name="GrandShopFilterGladiator" xml:space="preserve">
+    <value>MG</value>
+    <comment>Grand Reset shop: class filter button, Magic Gladiator</comment>
+  </data>
+  <data name="GrandShopFilterLord" xml:space="preserve">
+    <value>DL</value>
+    <comment>Grand Reset shop: class filter button, Dark Lord</comment>
+  </data>
+  <data name="GrandShopStatsButton" xml:space="preserve">
+    <value>Grand points</value>
+    <comment>Grand Reset shop: button that opens the Grand stat points window (/grstats), 120 px</comment>
+  </data>
+  <data name="GrandShopRandomOptions" xml:space="preserve">
+    <value>Luck, option and ancient bonus are rolled at purchase</value>
+    <comment>Item tooltip in the Grand Reset shop, under 100 characters</comment>
+  </data>
+  <data name="GrandStatsTitle" xml:space="preserve">
+    <value>Grand stat points</value>
+    <comment>Grand stat points window (/grstats): title</comment>
+  </data>
+  <data name="GrandStatsCounts" xml:space="preserve">
+    <value>Grand Resets: %d, %ls points each</value>
+    <comment>Grand stat points window: Grand Resets done, points per Grand Reset</comment>
+  </data>
+  <data name="GrandStatsPoints" xml:space="preserve">
+    <value>Points: %ls, free: %ls</value>
+    <comment>Grand stat points window: all points, free points</comment>
+  </data>
+  <data name="GrandStatsNoAnswer" xml:space="preserve">
+    <value>The server sends no Grand stat points data.</value>
+    <comment>Grand stat points window: no answer in 5 s</comment>
+  </data>
+  <data name="GrandStatsHeadStat" xml:space="preserve">
+    <value>Stat</value>
+    <comment>Grand stat points window: column head, 76 px</comment>
+  </data>
+  <data name="GrandStatsHeadInvested" xml:space="preserve">
+    <value>Put in</value>
+    <comment>Grand stat points window: column head, 60 px</comment>
+  </data>
+  <data name="GrandStatsHeadAdd" xml:space="preserve">
+    <value>Add</value>
+    <comment>Grand stat points window: column head</comment>
+  </data>
+  <data name="GrandStatsStrength" xml:space="preserve">
+    <value>Strength</value>
+    <comment>Grand stat points window: stat row, 76 px</comment>
+  </data>
+  <data name="GrandStatsAgility" xml:space="preserve">
+    <value>Agility</value>
+    <comment>Grand stat points window: stat row, 76 px</comment>
+  </data>
+  <data name="GrandStatsVitality" xml:space="preserve">
+    <value>Vitality</value>
+    <comment>Grand stat points window: stat row, 76 px</comment>
+  </data>
+  <data name="GrandStatsEnergy" xml:space="preserve">
+    <value>Energy</value>
+    <comment>Grand stat points window: stat row, 76 px</comment>
+  </data>
+  <data name="GrandStatsCommand" xml:space="preserve">
+    <value>Command</value>
+    <comment>Grand stat points window: stat row (Dark Lord), 76 px</comment>
+  </data>
+  <data name="GrandStatsAll" xml:space="preserve">
+    <value>All</value>
+    <comment>Grand stat points window: button that puts all the free points into the stat, 40 px</comment>
+  </data>
+  <data name="GrandStatsApply" xml:space="preserve">
+    <value>Apply</value>
+    <comment>Grand stat points window: button, 104 px</comment>
+  </data>
+  <data name="GrandStatsResetAll" xml:space="preserve">
+    <value>Reset all</value>
+    <comment>Grand stat points window: button, 104 px</comment>
+  </data>
+  <data name="GrandStatsShop" xml:space="preserve">
+    <value>Grand shop</value>
+    <comment>Grand stat points window: button that opens /grshop, 120 px</comment>
+  </data>
+  <data name="GrandStatsNothing" xml:space="preserve">
+    <value>Type how many points to put into a stat.</value>
+    <comment>Grand stat points window: Apply with empty fields</comment>
+  </data>
+  <data name="GrandStatsTooMany" xml:space="preserve">
+    <value>Only %ls points are free.</value>
+    <comment>Grand stat points window: more typed than the free points</comment>
+  </data>
+  <data name="GrandStatsResetConfirm" xml:space="preserve">
+    <value>Take all %ls Grand stat points back out of the stats? They become free again.</value>
+    <comment>Grand stat points window: confirmation of /grstats reset</comment>
+  </data>
+  <data name="GrandStatsResetAccept" xml:space="preserve">
+    <value>Reset</value>
+    <comment>Grand stat points window: confirm button of the reset</comment>
   </data>
   <data name="HelpSkynetKeysHeading" xml:space="preserve">
     <value>MU Skynet</value>

@@ -60,6 +60,9 @@ namespace mu::ui::window
         TOOLTIP_TYPE_NPC_SHOP,
         TOOLTIP_TYPE_MY_SHOP,
         TOOLTIP_TYPE_PURCHASE_SHOP,
+        // MU Moldova: a piece in the Grand Reset shop window (UI/Events/GrandShopWindow.h), not bought yet: the tooltip
+        // says its luck, option and ancient bonus are rolled at the purchase.
+        TOOLTIP_TYPE_GRAND_SHOP,
     };
     enum SQUARE_COLOR_STATE
     {

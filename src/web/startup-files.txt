@@ -2414,6 +2414,9 @@ Data/Interface/RmlUi/rena_shop.rml
 # Added 2026-11-10: the Grand Reset shop window
 Data/Interface/RmlUi/themes/legacy/grand_shop.rcss
 Data/Interface/RmlUi/grand_shop.rml
+# Added 2026-11-28: the Grand stat points window
+Data/Interface/RmlUi/themes/legacy/grand_stats.rcss
+Data/Interface/RmlUi/grand_stats.rml
 Data/Interface/RmlUi/themes/legacy/loot_filter.rcss
 Data/Interface/RmlUi/loot_filter.rml
 Data/Interface/RmlUi/themes/legacy/key_bindings.rcss
@@ -2590,6 +2593,7 @@ Data/Interface/RmlUi/themes/modern/remember_password_prompt.rcss
 Data/Interface/RmlUi/themes/modern/remember_password_prompt.rml
 Data/Interface/RmlUi/themes/modern/rena_shop.rcss
 Data/Interface/RmlUi/themes/modern/grand_shop.rcss
+Data/Interface/RmlUi/themes/modern/grand_stats.rcss
 Data/Interface/RmlUi/themes/modern/loot_filter.rcss
 Data/Interface/RmlUi/themes/modern/key_bindings.rcss
 Data/Interface/RmlUi/themes/modern/server_msg.rcss
