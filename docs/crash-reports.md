@@ -20,9 +20,11 @@ and the report's folder and file names.
   time, the secure connection failed, busy (429: the server is busy right now or many reports came from this address
   recently; try again later), reception off (503 `off`), no room on the server (503 `full`), the report too large
   (413), or the server refused it with its code (also a redirect, and a 200 that isn't the server's own answer).
-  The server may refuse a report with a large dump before the dump has all arrived and then close the connection.
-  The player still sees the server's reason, not "network error". A 200 whose answer breaks off stays a network
-  error: without the whole answer the report doesn't count as sent.
+  The server may refuse a report with a large dump before the dump has all arrived. It answers at once and then
+  closes slowly, reading what still comes, so libcurl reads the answer and stops sending. If the connection still
+  breaks, the player sees the server's reason once the answer's status line has arrived; a reset that comes before
+  it still ends as "network error". A 200 whose answer breaks off stays a network error: without the whole answer
+  the report doesn't count as sent.
 - **Open folder** (Открыть папку; No) opens the folder, as before: the player sends the files by hand.
 - **Close** (Закрыть; Cancel, also Esc and the window's close box) closes the dialog.
 
