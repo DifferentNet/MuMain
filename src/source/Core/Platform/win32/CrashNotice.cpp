@@ -2,10 +2,13 @@
 
 #include <cstring>
 #include <string>
+#include <vector>
 
 #include <windows.h>
 
 #include "Core/Platform/CrashReport.h"
+#include "Core/Platform/win32/CrashNoticeButtons.h"
+#include "Core/Platform/win32/CrashNoticeLanguage.h"
 #include "Core/Platform/win32/CrashNoticeText.h"
 #include "Core/Platform/win32/CrashReportFiles.h"
 #include "Core/Platform/win32/CrashReportUpload.h"
@@ -18,13 +21,18 @@ namespace
 
 constexpr wchar_t kTitle[] = L"MU Skynet";
 constexpr std::size_t kPathCapacity = MAX_PATH * 2;
-// Tests: with a log file named here nothing is shown and Explorer is not started. The windows'
-// texts, the answer, the upload's result and the folder that would open go to that file (UTF-16),
-// written once at the end. The answer comes from MU_CRASH_REPORT_NOTICE_ANSWER: yes, no or cancel
-// (the default).
+// Tests: with a log file named here nothing is shown and Explorer is not started. The language, the
+// windows' texts and buttons, the answer, the upload's result and the folder that would open go to
+// that file (UTF-16), written once at the end. The answer comes from MU_CRASH_REPORT_NOTICE_ANSWER:
+// yes, no or cancel (the default). MU_CRASH_REPORT_NOTICE_LANGUAGES ("ro-MD;fr-FR") stands for
+// Windows' display languages.
 constexpr wchar_t kLogVariable[] = L"MU_CRASH_REPORT_NOTICE_LOG";
 constexpr wchar_t kAnswerVariable[] = L"MU_CRASH_REPORT_NOTICE_ANSWER";
 constexpr std::size_t kAnswerCapacity = 16;
+constexpr wchar_t kLanguagesVariable[] = L"MU_CRASH_REPORT_NOTICE_LANGUAGES";
+constexpr std::size_t kLanguagesCapacity = 256;
+constexpr wchar_t kLanguageSeparator = L';';
+constexpr wchar_t kButtonSeparator[] = L" | ";
 constexpr wchar_t kLogPartSuffix[] = L".part";
 // The report's start (ASCII, a few KB) names the cause.
 constexpr DWORD kReportHeadBytes = 4096;
@@ -111,11 +119,20 @@ const wchar_t* AnswerName(Answer answer)
     return answer == Answer::OpenFolder ? L"no" : L"cancel";
 }
 
+std::wstring JoinLabels(const Buttons::Labels& labels)
+{
+    std::wstring joined;
+    for (const std::wstring& label : labels)
+        joined += (joined.empty() ? L"" : kButtonSeparator) + label;
+    return joined;
+}
+
 // No (opening the folder, the old answer) is the default button: a key pressed by chance while the
-// game closed never sends the dump.
-Answer Ask(const std::wstring& text)
+// game closed never sends the dump. Esc and the window's close box answer Cancel.
+Answer Ask(const std::wstring& text, const Buttons::Labels& labels)
 {
     Log(L"window", text);
+    Log(L"buttons", JoinLabels(labels));
     Answer answer = Answer::Close;
     if (Testing())
     {
@@ -123,8 +140,9 @@ Answer Ask(const std::wstring& text)
     }
     else
     {
-        const int pressed = MessageBoxW(nullptr, text.c_str(), kTitle,
-                                        MB_YESNOCANCEL | MB_DEFBUTTON2 | MB_ICONERROR | MB_TOPMOST | MB_SETFOREGROUND);
+        const int pressed = Buttons::Ask(text, kTitle,
+                                         MB_YESNOCANCEL | MB_DEFBUTTON2 | MB_ICONERROR | MB_TOPMOST | MB_SETFOREGROUND,
+                                         labels);
         if (pressed == IDYES)
             answer = Answer::Send;
         else if (pressed == IDNO)
@@ -178,22 +196,56 @@ void LogUpload(const Upload::Result& result)
 }
 
 // The game's own window is gone; a small one with the wait cursor shows while the report travels.
-void SendAndTell(const std::wstring& textPath, const std::wstring& dumpPath)
+void SendAndTell(Language::Code language, const std::wstring& textPath, const std::wstring& dumpPath)
 {
     Upload::Result result;
     const auto send = [&] { result = Upload::Send(textPath, dumpPath); };
+    const std::wstring sending = Text::Sending(language);
+    Log(L"sending", sending);
     if (Testing())
         send();
     else
-        SendingWindow::RunWhileShown(send);
+        SendingWindow::RunWhileShown(sending, send);
     LogUpload(result);
     if (result.outcome == Upload::Outcome::Sent)
     {
-        Show(Text::Sent(result), MB_ICONINFORMATION);
+        Show(Text::Sent(language, result), MB_ICONINFORMATION);
         return;
     }
-    Show(Text::NotSent(result, textPath, dumpPath), MB_ICONWARNING);
+    Show(Text::NotSent(language, result, textPath, dumpPath), MB_ICONWARNING);
     OpenFolderAt(textPath);
+}
+
+std::vector<std::wstring> SplitLanguages(const std::wstring& list)
+{
+    std::vector<std::wstring> languages;
+    std::size_t start = 0;
+    while (start <= list.size())
+    {
+        const std::size_t end = list.find(kLanguageSeparator, start);
+        const std::wstring language = list.substr(start, end == std::wstring::npos ? std::wstring::npos : end - start);
+        if (!language.empty())
+            languages.push_back(language);
+        if (end == std::wstring::npos)
+            break;
+        start = end + 1;
+    }
+    return languages;
+}
+
+// Tests name Windows' languages themselves, so the result doesn't depend on the computer.
+std::vector<std::wstring> WindowsLanguages()
+{
+    const std::wstring stand = Testing() ? EnvironmentValue(kLanguagesVariable, kLanguagesCapacity) : std::wstring();
+    return stand.empty() ? Language::WindowsLanguages() : SplitLanguages(stand);
+}
+
+Language::Code PickLanguage()
+{
+    const Language::Code language = Language::Pick(Language::ConfigLocale(), WindowsLanguages());
+    const std::string_view name = Language::Name(language);
+    Log(L"language", std::wstring(name.begin(), name.end()));  // the names are plain ASCII
+    return language;
 }
 
 } // namespace
@@ -201,9 +253,10 @@ void SendAndTell(const std::wstring& textPath, const std::wstring& dumpPath)
 void Run(const wchar_t* textPath, const wchar_t* dumpPath)
 {
     s_logPath = EnvironmentValue(kLogVariable, kPathCapacity);
+    const Language::Code language = PickLanguage();
     if (textPath[0] == L'\0')
     {
-        Show(Text::NotWritten(), MB_ICONERROR);
+        Show(Text::NotWritten(language), MB_ICONERROR);
         SaveLog();
         return;
     }
@@ -212,13 +265,14 @@ void Run(const wchar_t* textPath, const wchar_t* dumpPath)
     const std::wstring dump = dumpPath[0] == L'\0' ? std::wstring() : Files::ReportPath(dumpPath, kDumpExtension);
     if (text.empty() || (dumpPath[0] != L'\0' && dump.empty()))
     {
-        Show(Text::NotFound(), MB_ICONERROR);
+        Show(Text::NotFound(language), MB_ICONERROR);
         SaveLog();
         return;
     }
-    const Answer answer = Ask(Text::Question(text, dump, ReportMentions(text, kGpuLostMarker)));
+    const std::wstring question = Text::Question(language, text, dump, ReportMentions(text, kGpuLostMarker));
+    const Answer answer = Ask(question, Text::ButtonLabels(language));
     if (answer == Answer::Send)
-        SendAndTell(text, dump);
+        SendAndTell(language, text, dump);
     else if (answer == Answer::OpenFolder)
         OpenFolderAt(text);
     SaveLog();

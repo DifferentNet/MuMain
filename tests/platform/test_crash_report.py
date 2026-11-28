@@ -1,5 +1,7 @@
 """Crashes crash_report_probe each supported way and checks the report it leaves in CrashReports,
-then checks the crash dialog's upload of the report against a fake server on 127.0.0.1.
+then checks the crash dialog's upload of the report against a fake server on 127.0.0.1 and the
+dialog's language (config.ini next to the probe, Windows' languages from the environment) and,
+on a desktop of the probe's own that is never shown, the real question box's buttons.
 
 Usage: test_crash_report.py <crash_report_probe.exe>
 """
@@ -37,8 +39,15 @@ USER_AGENT = "MuSkynet-CrashReport/1"
 DUMP_LIMIT = 16 * 1024 * 1024
 SENT_ID = "r-test-1"
 SENT_BODY = b'{"ok": true, "id": "%s"}' % SENT_ID.encode()
+LANGUAGES_VARIABLE = "MU_CRASH_REPORT_NOTICE_LANGUAGES"
 NOTICE_VARIABLES = ("MU_CRASH_REPORT_NO_DIALOG", "MU_CONTROL_SOCKET", "MU_CRASH_REPORT_NOTICE_ANSWER",
-                    "MU_CRASH_REPORT_URL", "MU_CRASH_REPORT_NOTICE_LOG")
+                    "MU_CRASH_REPORT_URL", "MU_CRASH_REPORT_NOTICE_LOG", LANGUAGES_VARIABLE)
+# Windows' languages for the dialog unless a check names others: the checks read its Russian texts.
+DEFAULT_WINDOWS_LANGUAGES = "ru-RU"
+CONFIG_NAME = "config.ini"
+CONFIG_ASIDE_NAME = "config.ini.before-crash-test"
+BUTTON_SEPARATOR = " | "
+LOG_LABELS = ("language", "window", "buttons", "answer", "sending", "upload", "open folder")
 
 
 def has_exception_stream(data):
@@ -88,8 +97,55 @@ def notice_environment(log, extra=None):
     """The dialog wanted, written to `log` instead of shown (MU_CRASH_REPORT_NOTICE_LOG)."""
     env = {k: v for k, v in os.environ.items() if k not in NOTICE_VARIABLES}
     env["MU_CRASH_REPORT_NOTICE_LOG"] = log
+    env[LANGUAGES_VARIABLE] = DEFAULT_WINDOWS_LANGUAGES
     env.update(extra or {})
     return env
+
+
+def config_path(probe):
+    """The game's config.ini: next to the probe, as next to Main.exe."""
+    return os.path.join(os.path.dirname(probe), CONFIG_NAME)
+
+
+def write_config(probe, locale):
+    """config.ini with [UI] Locale=`locale` as the game writes it; None: no config.ini."""
+    path = config_path(probe)
+    if os.path.exists(path):
+        os.remove(path)
+    if locale is not None:
+        with open(path, "w", encoding="ascii", newline="\r\n") as f:
+            f.write(f"[Window]\nWidth=1024\n[UI]\nLocale={locale}\nFontSize=12\n")
+
+
+class ConfigAside:
+    """A config.ini found next to the probe waits under another name until the checks end."""
+
+    def __init__(self, probe):
+        self.path, self.aside = config_path(probe), os.path.join(os.path.dirname(probe), CONFIG_ASIDE_NAME)
+
+    def __enter__(self):
+        if os.path.exists(self.aside):
+            raise RuntimeError(f"{self.aside} is left from an earlier run: put it back as {CONFIG_NAME} or remove it")
+        if os.path.exists(self.path):
+            os.rename(self.path, self.aside)
+        return self
+
+    def __exit__(self, *args):
+        if os.path.exists(self.path):
+            os.remove(self.path)
+        if os.path.exists(self.aside):
+            os.rename(self.aside, self.path)
+
+
+def log_entries(notice):
+    """[(label, value)] of the dialog's log, in order."""
+    labels = "|".join(re.escape(label) for label in LOG_LABELS)
+    parts = re.split(rf"^\[({labels})\]\n", notice, flags=re.M)
+    return [(parts[i], parts[i + 1].removesuffix("\n")) for i in range(1, len(parts) - 1, 2)]
+
+
+def log_values(notice, label):
+    return [value for name, value in log_entries(notice) if name == label]
 
 
 def wait_for_log(log, seconds):
@@ -124,7 +180,8 @@ def crash_with_notice(probe, kind, extra_env=None):
     if notice is None:
         return f"notice {kind}: no --crash-notice process wrote its text", "", None
     texts = sorted(n for n in os.listdir(folder) if n.endswith(".txt")) if os.path.isdir(folder) else []
-    if len(texts) != 1 or texts[0] not in notice or texts[0][:-4] + ".dmp" not in notice or "private" not in notice:
+    if (len(texts) != 1 or texts[0] not in notice or texts[0][:-4] + ".dmp" not in notice or
+            "личные сообщения" not in notice):
         return f"notice {kind}: the dialog text does not name the report {texts}:\n{notice}", notice, None
     return None, notice, os.path.join(folder, texts[0])
 
@@ -135,7 +192,7 @@ def check_notice(probe, kind="access-violation", gpu_hint=False):
     problem, notice, _ = crash_with_notice(probe, kind)
     if problem:
         return problem
-    if ("graphics card" in notice) != gpu_hint:
+    if ("Видеокарта перестала отвечать" in notice) != gpu_hint:
         return f"notice {kind}: the graphics driver hint is {'missing' if gpu_hint else 'there'}:\n{notice}"
     if "[answer]\ncancel" not in notice or "[upload]" in notice or "[open folder]" in notice:
         return f"notice {kind}: Cancel did more than close the dialog:\n{notice}"
@@ -245,7 +302,7 @@ def check_upload_after_crash(probe):
     problem = request_problem(server.requests[0], text_path, text_path[:-4] + ".dmp")
     if problem:
         return f"upload: {problem}", None
-    if "Отчёт отправлен" not in notice or "has been sent" not in notice or SENT_ID not in notice:
+    if "Отчёт отправлен" not in notice or SENT_ID not in notice:
         return f"upload: no thanks with the report's id:\n{notice}", None
     if "[open folder]" in notice:
         return f"upload: the folder opened after a sent report:\n{notice}", None
@@ -279,25 +336,23 @@ class DialogCase:
 
 DIALOG_CASES = {
     "rate-limited": DialogCase("yes", 429, b'{"ok": false, "error": "limit"}',
-                               ("Не удалось отправить", "сервер сейчас занят", "server is busy"), True, 1),
+                               ("Не удалось отправить", "сервер сейчас занят"), True, 1),
     "storage-full": DialogCase("yes", 503, b'{"ok": false, "error": "full"}',
-                               ("Не удалось отправить", "место для отчётов", "no room for more reports"), True, 1),
+                               ("Не удалось отправить", "место для отчётов"), True, 1),
     "reception-off": DialogCase("yes", 503, b'{"ok": false, "error": "off"}',
-                                ("приём отчётов на сервере сейчас выключен", "not taking reports"), True, 1),
-    "too-large": DialogCase("yes", 413, b'{"ok": false, "error": "too_large"}', ("слишком большой", "too large"),
-                            True, 1),
-    "bad-request": DialogCase("yes", 400, b'{"ok": false, "error": "bad"}', ("код 400", "code 400"), True, 1),
+                                ("приём отчётов на сервере сейчас выключен",), True, 1),
+    "too-large": DialogCase("yes", 413, b'{"ok": false, "error": "too_large"}', ("слишком большой",), True, 1),
+    "bad-request": DialogCase("yes", 400, b'{"ok": false, "error": "bad"}', ("код 400",), True, 1),
     # Not followed: the report goes nowhere else.
-    "redirect": DialogCase("yes", 302, b"", ("сервер отклонил отчёт (код 302)", "code 302"), True, 1,
+    "redirect": DialogCase("yes", 302, b"", ("сервер отклонил отчёт (код 302)",), True, 1,
                            headers={"Location": "/elsewhere"}),
     # A 200 that isn't the server's own answer (a portal, a proxy's page) has not kept the report.
     "ok-missing": DialogCase("yes", 200, b'{"id": "r-1"}', ("сервер отклонил отчёт (код 200)",), True, 1),
     "id-missing": DialogCase("yes", 200, b'{"ok": true}', ("сервер отклонил отчёт (код 200)",), True, 1),
     "not-json": DialogCase("yes", 200, b"<html>ok</html>", ("сервер отклонил отчёт (код 200)",), True, 1),
-    "unreachable": DialogCase("yes", None, b"", ("Не удалось отправить", "нет связи с сервером", "could not be sent"),
-                              True, 0),
-    "big-dump": DialogCase("yes", 200, b'{"ok": true, "id": "r-big"}',
-                           ("Отчёт отправлен", "r-big", "больше 16 МБ", "larger than 16 MB"), False, 1, big_dump=True),
+    "unreachable": DialogCase("yes", None, b"", ("Не удалось отправить", "нет связи с сервером"), True, 0),
+    "big-dump": DialogCase("yes", 200, b'{"ok": true, "id": "r-big"}', ("Отчёт отправлен", "r-big", "больше 16 МБ"),
+                           False, 1, big_dump=True),
     "no": DialogCase("no", 200, b"", ("[answer]\nno",), True, 0),
     "cancel": DialogCase("cancel", 200, b"", ("[answer]\ncancel",), False, 0),
 }
@@ -430,7 +485,7 @@ def check_location(probe, text_path, name):
                 return f"location {name}: {text_arg} was not sent:\n{notice}"
             problem = request_problem(server.requests[0], text_arg, dump_arg)
             return f"location {name}: {problem}" if problem else None
-        if "Отчёт не найден" not in notice or "not found" not in notice or server.requests:
+        if "Отчёт не найден" not in notice or server.requests:
             return f"location {name}: {text_arg} was not refused ({len(server.requests)} requests):\n{notice}"
         if any(label in notice for label in ("[answer]", "[upload]", "[open folder]")):
             return f"location {name}: the dialog did more than say the report is not found:\n{notice}"
@@ -442,7 +497,159 @@ def check_location(probe, text_path, name):
                 os.remove(path)
 
 
-UPLOAD_CHECKS = 1 + len(DIALOG_CASES) + len(ADDRESS_CASES) + len(LOCATION_CASES)
+@dataclasses.dataclass
+class LanguageCase:
+    config: str | None             # [UI] Locale of config.ini; None: no config.ini
+    windows: str                   # Windows' display languages, most wanted first, ';' between
+    language: str                  # the dialog's language
+    buttons: str                   # its buttons' labels, Yes | No | Cancel
+    needed: tuple                  # texts the log must have
+    answer: str = "cancel"
+    status: int = 200              # the server's answer to a sent report
+    body: bytes = SENT_BODY
+
+
+RUSSIAN_BUTTONS = "Отправить | Открыть папку | Закрыть"
+ROMANIAN_BUTTONS = "Trimite | Deschide folderul | Închide"
+ENGLISH_BUTTONS = "Send | Open folder | Close"
+
+# The dialog speaks config.ini's language when the game has texts in it and it is not English (the
+# game ships with English there, so English means not chosen), else the first of Windows' languages
+# the dialog has, else English. Romanian and Moldovan (ro, mo) count as Romanian.
+LANGUAGE_CASES = {
+    "config-ru": LanguageCase("ru", "en-US", "ru", RUSSIAN_BUTTONS, (
+        "MU Skynet закрылась из-за ошибки.", "Отправить: отправить отчёт.",
+        "Открыть папку: открыть папку с отчётом", "Закрыть: закрыть окно.")),
+    "config-en-windows-ro-md": LanguageCase("en", "ro-MD;ru-RU", "ro", ROMANIAN_BUTTONS, (
+        "MU Skynet s-a închis din cauza unei erori.", "Trimite: trimite raportul.",
+        "Deschide folderul: deschide folderul cu raportul", "Închide: închide fereastra.")),
+    "no-config-windows-fr": LanguageCase(None, "fr-FR", "en", ENGLISH_BUTTONS, (
+        "MU Skynet closed because of an error.", "Send: send the report.",
+        "Open folder: open the folder with the report", "Close: close this window.")),
+    "config-de": LanguageCase("de", "ru-RU", "de", "Senden | Ordner öffnen | Schließen", (
+        "MU Skynet wurde wegen eines Fehlers beendet.",)),
+    "config-zh-tw": LanguageCase("zh-TW", "ru-RU", "zh-TW", "傳送 | 開啟資料夾 | 關閉", ("MU Skynet 因發生錯誤而關閉。",)),
+    "windows-mo": LanguageCase(None, "mo-MD", "ro", ROMANIAN_BUTTONS, ("MU Skynet s-a închis din cauza unei erori.",)),
+    "config-unknown-windows-uk": LanguageCase("fr", "fr-FR;uk-UA", "uk", "Надіслати | Відкрити теку | Закрити", (
+        "MU Skynet закрилася через помилку.",)),
+    "windows-en-before-ru": LanguageCase(None, "en-US;ru-RU", "en", ENGLISH_BUTTONS, (
+        "MU Skynet closed because of an error.",)),
+    "sent-ro": LanguageCase("ro", "en-US", "ro", ROMANIAN_BUTTONS, (
+        "[sending]\nTrimitem raportul dezvoltatorilor…",
+        f"Raportul a fost trimis, mulțumim! Numărul raportului: {SENT_ID}."), answer="yes"),
+    "not-sent-en": LanguageCase(None, "en-GB", "en", ENGLISH_BUTTONS, (
+        "[sending]\nSending the report to the developers…",
+        "The report could not be sent: the server is busy right now"), answer="yes", status=429,
+        body=b'{"ok": false, "error": "limit"}'),
+}
+
+
+def check_language(probe, text_path, name):
+    case = LANGUAGE_CASES[name]
+    write_config(probe, case.config)
+    try:
+        with FakeReportServer(case.status, case.body) as server:
+            notice = run_dialog(probe, text_path, text_path[:-4] + ".dmp", case.answer, server.url,
+                                {LANGUAGES_VARIABLE: case.windows})
+    finally:
+        write_config(probe, None)
+    if log_values(notice, "language") != [case.language]:
+        return f"language {name}: {log_values(notice, 'language')}, expected {case.language}:\n{notice}"
+    if log_values(notice, "buttons") != [case.buttons]:
+        return f"language {name}: buttons {log_values(notice, 'buttons')}, expected {case.buttons}"
+    missing = [text for text in case.needed if text not in notice]
+    if missing:
+        return f"language {name}: the log lacks {missing}:\n{notice}"
+    return None
+
+
+# The dialog's languages: the game's own (Options -> Language) and Romanian.
+LANGUAGE_CODES = ("en", "de", "es", "id", "ja", "pl", "pt", "ru", "tl", "uk", "zh-TW", "ro")
+LABEL_COLONS = ":："
+
+
+def language_problems(code, question, labels, sent, not_sent, text_path):
+    """What is wrong with one language's question (cancelled), report sent and report refused."""
+    text_name, dump_name = os.path.basename(text_path), os.path.basename(text_path)[:-4] + ".dmp"
+    problems = []
+    if len(labels) != 3 or len(set(labels)) != 3 or not all(label.strip() for label in labels):
+        problems.append(f"labels {labels}")
+    for label in labels:
+        if not re.search(rf"^{re.escape(label)}[{LABEL_COLONS}]", question, flags=re.M):
+            problems.append(f"no line of the question starts with {label!r} and a colon")
+    if text_name not in question or dump_name not in question:
+        problems.append("the question does not name the report's files")
+    if SENT_ID not in sent:
+        problems.append("the thanks lacks the report's number")
+    if "400" not in not_sent or text_name not in not_sent or dump_name not in not_sent:
+        problems.append("the refusal lacks the code or the files")
+    for text in (question, sent, not_sent):
+        if "{" in text or "}" in text:
+            problems.append(f"a placeholder is left: {text!r}")
+    return [f"language {code}: {problem}" for problem in problems]
+
+
+def run_in_language(probe, text_path, code, answer, status, body):
+    write_config(probe, code)
+    try:
+        with FakeReportServer(status, body) as server:
+            return run_dialog(probe, text_path, text_path[:-4] + ".dmp", answer, server.url,
+                              {LANGUAGES_VARIABLE: "fr-FR"})  # the dialog has no French: config.ini decides
+    finally:
+        write_config(probe, None)
+
+
+def check_every_language(probe, text_path):
+    """Each language picked by config.ini: its question names each button with the button's own label,
+    no placeholder is left in any window, and no two languages share a question."""
+    problems, questions = [], {}
+    for code in LANGUAGE_CODES:
+        asked = run_in_language(probe, text_path, code, "cancel", 200, SENT_BODY)
+        sent = run_in_language(probe, text_path, code, "yes", 200, SENT_BODY)
+        refused = run_in_language(probe, text_path, code, "yes", 400, b'{"ok": false, "error": "bad"}')
+        languages = [log_values(log, "language") for log in (asked, sent, refused)]
+        if languages != [[code]] * 3:
+            problems.append(f"language {code}: the dialog spoke {languages}:\n{asked}")
+            continue
+        question = (log_values(asked, "window") or [""])[0]
+        labels = (log_values(asked, "buttons") or [""])[0].split(BUTTON_SEPARATOR)
+        sending = log_values(sent, "sending")
+        if len(sending) != 1 or not sending[0].strip() or "{" in sending[0]:
+            problems.append(f"language {code}: the sending window's text is {sending}")
+        sent_window = (log_values(sent, "window") or ["", ""])[-1]
+        refused_window = (log_values(refused, "window") or ["", ""])[-1]
+        problems += language_problems(code, question, labels, sent_window, refused_window, text_path)
+        if question in questions.values():
+            problems.append(f"language {code}: the same question as another language")
+        questions[code] = question
+    return problems
+
+
+def check_self_test(probe):
+    """The probe's own checks of the language rule and the buttons' layout."""
+    result = subprocess.run([probe, "notice-self-test"], timeout=60, capture_output=True, text=True)
+    if result.returncode != 0:
+        return f"notice self-test failed:\n{result.stdout}{result.stderr}"
+    return None
+
+
+HOOK_TEST_SKIPPED = 2  # the probe's exit code when it has no desktop of its own for the boxes
+HOOK_TEST_TIMEOUT = 180  # the probe itself gives up after 120 s on a box that never closes
+
+
+def check_hook_test(probe):
+    """The real question box in every language on a desktop that is never shown: (problem, why it was skipped)."""
+    result = subprocess.run([probe, "notice-hook-test"], timeout=HOOK_TEST_TIMEOUT, capture_output=True, text=True)
+    output = f"{result.stdout}{result.stderr}"
+    if result.returncode == HOOK_TEST_SKIPPED and output.startswith("skipped:"):
+        return None, f"notice hook test {output.strip()}"
+    if result.returncode != 0:
+        return f"notice hook test failed:\n{output}", None
+    return None, None
+
+
+UPLOAD_CHECKS = (1 + len(DIALOG_CASES) + len(ADDRESS_CASES) + len(LOCATION_CASES) + len(LANGUAGE_CASES) +
+                 len(LANGUAGE_CODES))
 
 
 def check_uploads(probe):
@@ -452,25 +659,39 @@ def check_uploads(probe):
     problems = [check_dialog(probe, text_path, name) for name in DIALOG_CASES]
     problems += [check_address(probe, text_path, name) for name in ADDRESS_CASES]
     problems += [check_location(probe, text_path, name) for name in LOCATION_CASES]
-    return [p for p in problems if p]
+    problems += [check_language(probe, text_path, name) for name in LANGUAGE_CASES]
+    problems = [p for p in problems if p]
+    # One failed check per language at most.
+    by_language = {}
+    for language_problem in check_every_language(probe, text_path):
+        by_language.setdefault(language_problem.split(":")[0], []).append(language_problem)
+    problems += ["\n".join(found) for found in by_language.values()]
+    return problems
 
 
 def main():
     sys.stdout.reconfigure(errors="backslashreplace")  # the logs are Russian and English, the console may be neither
-    probe = sys.argv[1]
+    probe = os.path.abspath(sys.argv[1])  # with forward slashes too: the dialog opens the folder by its Windows path
     if subprocess.run([probe, "none"], timeout=60).returncode != 0:
         print("the probe failed without crashing")
         return 1
     failures = [problem for problem in (run(probe, kind) for kind in CASES) if problem]
-    for notice_problem in (check_notice(probe), check_notice(probe, "gpu-lost", gpu_hint=True)):
-        if notice_problem:
-            failures.append(notice_problem)
-    failures += check_uploads(probe)
+    with ConfigAside(probe):
+        for notice_problem in (check_notice(probe), check_notice(probe, "gpu-lost", gpu_hint=True),
+                               check_self_test(probe)):
+            if notice_problem:
+                failures.append(notice_problem)
+        failures += check_uploads(probe)
     shutil.rmtree(reports_folder(probe), ignore_errors=True)
-    for problem in failures:
+    hook_problem, hook_skipped = check_hook_test(probe)
+    if hook_problem:
+        failures.append(hook_problem)
+    skipped = [hook_skipped] if hook_skipped else []
+    for problem in failures + skipped:
         print(problem)
-    total = len(CASES) + 2 + UPLOAD_CHECKS
-    print(f"{total - len(failures)} of {total} checks passed")
+    total = len(CASES) + 4 + UPLOAD_CHECKS
+    summary = f"{total - len(failures) - len(skipped)} of {total} checks passed"
+    print(summary + (f", {len(skipped)} skipped" if skipped else ""))
     return 1 if failures else 0
 
 

@@ -9,7 +9,6 @@ namespace
 
 constexpr wchar_t kClassName[] = L"MuSkynetCrashSending";
 constexpr wchar_t kTitle[] = L"MU Skynet";
-constexpr wchar_t kText[] = L"Отправляем отчёт разработчикам…\nSending the report to the developers…";
 constexpr int kWidth = 420;
 constexpr int kHeight = 120;
 constexpr int kMargin = 16;
@@ -52,7 +51,7 @@ HFONT CreateMessageFont()
 }
 
 // Centred on the primary screen's work area, above other windows.
-HWND CreateSendingWindow(HINSTANCE instance, HFONT font)
+HWND CreateSendingWindow(HINSTANCE instance, HFONT font, const std::wstring& text)
 {
     RECT workArea = {0, 0, GetSystemMetrics(SM_CXSCREEN), GetSystemMetrics(SM_CYSCREEN)};
     SystemParametersInfoW(SPI_GETWORKAREA, 0, &workArea, 0);
@@ -64,11 +63,11 @@ HWND CreateSendingWindow(HINSTANCE instance, HFONT font)
         return nullptr;
     RECT client = {};
     GetClientRect(window, &client);
-    HWND text = CreateWindowExW(0, L"STATIC", kText, WS_CHILD | WS_VISIBLE | SS_CENTER, kMargin, kMargin,
-                                client.right - 2 * kMargin, client.bottom - 2 * kMargin, window,
-                                reinterpret_cast<HMENU>(static_cast<INT_PTR>(kTextControlId)), instance, nullptr);
-    if (text != nullptr && font != nullptr)
-        SendMessageW(text, WM_SETFONT, reinterpret_cast<WPARAM>(font), FALSE);
+    HWND label = CreateWindowExW(0, L"STATIC", text.c_str(), WS_CHILD | WS_VISIBLE | SS_CENTER, kMargin, kMargin,
+                                 client.right - 2 * kMargin, client.bottom - 2 * kMargin, window,
+                                 reinterpret_cast<HMENU>(static_cast<INT_PTR>(kTextControlId)), instance, nullptr);
+    if (label != nullptr && font != nullptr)
+        SendMessageW(label, WM_SETFONT, reinterpret_cast<WPARAM>(font), FALSE);
     ShowWindow(window, SW_SHOWNORMAL);
     UpdateWindow(window);
     SetForegroundWindow(window);
@@ -101,11 +100,11 @@ void PumpUntilDone(HANDLE worker)
 
 } // namespace
 
-void RunWhileShown(const std::function<void()>& job)
+void RunWhileShown(const std::wstring& text, const std::function<void()>& job)
 {
     HINSTANCE instance = GetModuleHandleW(nullptr);
     HFONT font = CreateMessageFont();
-    HWND window = RegisterWindowClass(instance) ? CreateSendingWindow(instance, font) : nullptr;
+    HWND window = RegisterWindowClass(instance) ? CreateSendingWindow(instance, font, text) : nullptr;
     HANDLE worker = window != nullptr
                         ? CreateThread(nullptr, 0, RunJob, const_cast<std::function<void()>*>(&job), 0, nullptr)
                         : nullptr;

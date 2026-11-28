@@ -5,35 +5,61 @@ When the Windows client crashes, it leaves a report the player can send us, and 
 ## What the player sees
 
 The game closes at once (it does not stay connected to the server). A second copy, `Main.exe --crash-notice <txt>
-<dmp>`, shows a dialog in Russian and English: the game closed because of an error (after a lost GPU device also:
-update the graphics driver), and the question whether to send the report to the developers, with what that means: the
-error's description and a snapshot of the game's memory go, the snapshot may hold the player's login details, the
-report is kept for 14 days and only admins see it. Then the report's folder and file names.
+<dmp>`, shows a dialog in one language (see below): the game closed because of an error (after a lost GPU device
+also: update the graphics driver), and the question whether to send the report to the developers, with what that
+means: the error's description and a snapshot of the game's memory go, the snapshot may hold the player's login
+details, the report is kept for 14 days and only admins see it. Then one line per button, starting with its label,
+and the report's folder and file names.
 
-- **Yes** (Да) sends the report. While it travels, a small window "Отправляем отчёт разработчикам… / Sending the report
-  to the developers…" with the wait cursor stays on top (it can't be closed; the upload gives up by itself after 10
-  seconds without a connection or 60 seconds in all). Then a second window: "Отчёт отправлен, спасибо!" with the
-  server's report number (and a note when the dump was left out), or "Не удалось отправить отчёт: <reason>", after
-  which the folder opens in Explorer with the report selected, to send both files to an admin by hand in a private
-  Discord message. The reasons: no connection to the server, no answer in time, the secure connection failed, busy
-  (429: the server is busy right now or many reports came from this address recently; try again later), reception
-  off (503 `off`), no room on the server (503 `full`), the report too large (413), or the server refused it with its
-  code (also a redirect, and a 200 that isn't the server's own answer).
-- **No** (Нет) opens the folder, as before: the player sends the files by hand.
-- **Cancel** (Отмена) closes the dialog.
+- **Send** (Отправить; MessageBox's Yes) sends the report. While it travels, a small window "Sending the report to
+  the developers…" with the wait cursor stays on top (it can't be closed; the upload gives up by itself after 10
+  seconds without a connection or 60 seconds in all). Then a second window: "The report has been sent, thank you!"
+  with the server's report number (and a note when the dump was left out), or "The report could not be sent:
+  <reason>", which names both files, after which the folder opens in Explorer with the report selected, to send both
+  files to an admin by hand in a private Discord message. The reasons: no connection to the server, no answer in
+  time, the secure connection failed, busy (429: the server is busy right now or many reports came from this address
+  recently; try again later), reception off (503 `off`), no room on the server (503 `full`), the report too large
+  (413), or the server refused it with its code (also a redirect, and a 200 that isn't the server's own answer).
+- **Open folder** (Открыть папку; No) opens the folder, as before: the player sends the files by hand.
+- **Close** (Закрыть; Cancel, also Esc and the window's close box) closes the dialog.
 
-No is the default button, so a key pressed by chance while the game closes never sends the dump. The buttons carry
-the language of Windows, which is why the text names each of them in both languages. The dialog is a plain
-`MessageBoxW` (`Main.exe` has no common controls 6 manifest, so `TaskDialogIndirect` isn't there), the same under
-Wine. When the report could not be written at all, the dialog only says so.
+Open folder is the default button, so a key pressed by chance while the game closes never sends the dump. When the
+report could not be written at all, or the command line names no report of the game, the dialog only says so (OK).
+
+### Language and buttons
+
+Every window of the dialog copy speaks one language, picked when it starts (`CrashNoticeLanguage.cpp`, `Pick`):
+
+1. `[UI] Locale` of `config.ini` next to `Main.exe`, the language chosen in the game's Options, read with
+   `GetPrivateProfileStringW` (the dialog copy doesn't start the game's config). Taken when the dialog has texts in it
+   and it isn't `en`: `en` is what the game ships with, so it means "not chosen".
+2. Else the first of Windows' display languages (`GetUserPreferredUILanguages`, or `GetUserDefaultUILanguage`) the
+   dialog has texts in. Tags map as the game's first visit to /play maps a browser's (`GameLocaleForTag` in
+   `Core/Platform/FirstVisitLocale.cpp`: `pt-BR` is `pt`, `fil` is `tl`, `zh-TW`, `zh-HK`, `zh-MO` and `zh-Hant` are
+   `zh-TW`, simplified Chinese isn't there); `ro`, `ro-RO`, `ro-MD` and `mo` are Romanian.
+3. Else English.
+
+The languages: the game's own (en, de, es, id, ja, pl, pt, ru, tl, uk, zh-TW; Spanish as in Latin America and
+Brazilian Portuguese, as on the site) and Romanian. The texts (`CrashNoticeText.cpp`) are one table per language;
+the build fails when a language lacks a text or a placeholder, when a button's label holds a `&`, or when a button's
+line in the question doesn't start with that button's label and a colon.
+
+MessageBox labels its buttons Yes/No/Cancel in the language of Windows, so the dialog relabels them
+(`CrashNoticeButtons.cpp`): a `WH_CBT` hook on its own thread sees the box at `HCBT_ACTIVATE`, before it is shown,
+removes itself, sets the three labels and, where a label is wider than its button (measured with the button's own
+font, `WM_GETFONT`, plus 5 dialog units on either side, so it follows the screen's scale), widens that button; the
+row keeps its right edge and gaps, and the box grows when the row would no longer fit. A button never gets narrower.
+When the hook can't be set the box still works, with Windows' own labels. `TaskDialogIndirect` would have its own
+buttons, but `Main.exe` has no common controls 6 manifest, so it isn't there. The OK-only windows keep Windows' OK.
 
 The dialog takes only a report the game writes: `crash-*.txt` and `crash-*.dmp` in the `CrashReports` folder next to
 `Main.exe` or in `%LOCALAPPDATA%\MuSkynet\CrashReports` (the paths made absolute first, so `..` leads nowhere else).
-For any other files on its command line it only says "Отчёт не найден / The crash report was not found": nothing is
-sent and no folder opens.
+For any other files on its command line it only says "The crash report was not found": nothing is sent and no folder
+opens.
 
-The dialog: `Core/Platform/win32/CrashNotice.cpp`; its texts: `CrashNoticeText.cpp`; which files it takes:
-`CrashReportFiles.cpp`; the upload: `CrashReportUpload.cpp`; the wait window: `CrashSendingWindow.cpp`.
+The dialog: `Core/Platform/win32/CrashNotice.cpp`; its language: `CrashNoticeLanguage.cpp`; its texts:
+`CrashNoticeText.cpp`; its buttons' labels: `CrashNoticeButtons.cpp`; which files it takes: `CrashReportFiles.cpp`;
+the upload: `CrashReportUpload.cpp`; the wait window: `CrashSendingWindow.cpp`.
 
 ## What is sent and where
 
@@ -108,12 +134,16 @@ The dialog copy (`--crash-notice`) reads:
 
 - `MU_CRASH_REPORT_NOTICE_LOG=<file>`: show no window and start no Explorer; instead write what would happen to that
   file (UTF-16, once at the end: beside it, then renamed, so a file that is there is complete). Each entry is a
-  `[label]` line and its value: `[window]` each window's text, `[answer]` `yes`, `no` or `cancel`, `[upload]` the
+  `[label]` line and its value: `[language]` the dialog's language (`ru`, `zh-TW`, ...), `[window]` each window's text,
+  `[buttons]` the question's labels, Yes, No and Cancel, between ` | `, `[answer]` `yes`, `no` or `cancel`,
+  `[sending]` the wait window's text, `[upload]` the
   outcome (`sent`, `rate-limited`, `storage-full`, `reception-off`, `server-unreachable`, `secure-connection-failed`,
   `bad-address`, ...), the HTTP status, the id and whether the dump went, then the server's answer or libcurl's error,
   then libcurl's version (it names the TLS: `Schannel`), `[open folder]` the file Explorer would select.
 - `MU_CRASH_REPORT_NOTICE_ANSWER=yes|no|cancel`: the answer to the first window, only together with the log (without
   it the answer is `cancel`).
+- `MU_CRASH_REPORT_NOTICE_LANGUAGES=<tag>;<tag>...`: Windows' display languages, most wanted first (`ro-MD;fr-FR`),
+  only together with the log; without it, Windows' own. `config.ini` is read next to the exe as always.
 - `MU_CRASH_REPORT_URL=<address>`: where to send instead of `https://skynet-mu.net/crash-report`, also in the real
   game (a test server). The address is parsed as libcurl reads it: `https` to any host, or plain `http` only to the
   host `127.0.0.1`, in either case without a user name or password (`http://127.0.0.1:1@elsewhere/` would go to
@@ -135,9 +165,26 @@ the files) over Schannel and thanks with the id. Then the dialog copy alone on t
 - files: in `%LOCALAPPDATA%\MuSkynet\CrashReports` (with `LOCALAPPDATA` pointed at a scratch folder) and through
   `CrashReports\..\CrashReports` they go; in another folder named `CrashReports`, not named `crash-*`, a dump from
   elsewhere, `CrashReports\..\crash-*.txt` and a stream name (`crash-*.txt:hidden`) they don't, and the dialog only
-  says the report was not found.
+  says the report was not found;
+- languages, with a `config.ini` the test writes next to the probe (one found there waits as
+  `config.ini.before-crash-test` until the end): config `ru` (Russian), config `en` with Windows `ro-MD` (Romanian),
+  no config with Windows `fr-FR` (English), config `de`, config `zh-TW`, Windows `mo-MD` (Romanian), config `fr` with
+  Windows `fr-FR;uk-UA` (Ukrainian), Windows `en-US;ru-RU` (English), a report sent in Romanian and one refused in
+  English, each with its `[language]`, texts and `[buttons]`;
+- every language picked by `config.ini`: the question has a line starting with each button's label and a colon, it
+  names the report's files, the thanks has the id, the refusal the code and the files, no window has a `{`
+  placeholder left, and no two languages share a question.
 
-It ends with "N of N checks passed".
+The other checks read the Russian texts (`MU_CRASH_REPORT_NOTICE_LANGUAGES=ru-RU`, no `config.ini`).
+`crash_report_probe notice-self-test` checks the language rule and the buttons' layout (`Pick` and `Fit`) on their
+own, without a window. `crash_report_probe notice-hook-test` shows the real question box through `Buttons::Ask` in
+every language, on a desktop of its own that is never switched to, so nothing appears on the screen. It checks that
+the buttons have the language's labels, lie inside the box without overlapping and are wider than their labels, that
+No is the default, that the close box and Esc answer Cancel and Enter No, and that a plain `MessageBoxW` after them
+has the same labels as one before (`Ask` leaves no hook behind). If Windows gives it no such desktop
+(`CreateDesktop` or `SetThreadDesktop` fails), the check is skipped and named with the reason, not counted as passed.
+
+It ends with "N of N checks passed", or "N of M checks passed, 1 skipped".
 
 `windows-x64` builds no tests (`BUILD_TESTING` is off). To run this one by hand after a client build, from a
 Developer PowerShell for VS (x64), in the repository's root:
@@ -147,10 +194,11 @@ $vcpkg = "out\build\windows-x64\vcpkg_installed\x64-windows"
 $win32 = "src\source\Core\Platform\win32"
 mkdir out\crash-probe -Force | Out-Null
 cl /nologo /utf-8 /W4 /EHsc /std:c++20 /O2 /MD /Isrc\source "/I$vcpkg\include" tests\platform\crash_report_probe.cpp `
-   $win32\CrashNotice.cpp $win32\CrashNoticeText.cpp $win32\CrashReport.cpp $win32\CrashReportFiles.cpp `
+   $win32\CrashNotice.cpp $win32\CrashNoticeButtons.cpp $win32\CrashNoticeLanguage.cpp $win32\CrashNoticeText.cpp `
+   src\source\Core\Platform\FirstVisitLocale.cpp $win32\CrashReport.cpp $win32\CrashReportFiles.cpp `
    $win32\CrashReportUpload.cpp `
    $win32\CrashReportWriter.cpp $win32\CrashSendingWindow.cpp /Foout\crash-probe\ /Fe:out\crash-probe\crash_report_probe.exe `
-   /link "/LIBPATH:$vcpkg\lib" libcurl.lib user32.lib shell32.lib gdi32.lib
+   /link "/LIBPATH:$vcpkg\lib" libcurl.lib user32.lib shell32.lib gdi32.lib imm32.lib
 copy "$vcpkg\bin\libcurl.dll", "$vcpkg\bin\z.dll" out\crash-probe
 python tests\platform\test_crash_report.py out\crash-probe\crash_report_probe.exe
 ```
