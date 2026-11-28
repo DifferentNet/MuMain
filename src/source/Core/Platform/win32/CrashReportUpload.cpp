@@ -44,6 +44,8 @@ constexpr std::size_t kResponseLimitBytes = 4096;
 constexpr std::size_t kIdLimit = 64;
 
 constexpr long kHttpOk = 200;
+// A final answer from 300 up (a redirect or an error): the server did not keep the report.
+constexpr long kHttpLowestRefusal = 300;
 constexpr long kHttpTooLarge = 413;
 constexpr long kHttpTooManyRequests = 429;
 constexpr long kHttpUnavailable = 503;
@@ -295,6 +297,25 @@ Outcome TransferFailure(CURLcode code)
     }
 }
 
+// The server may refuse a large report (429, 503, 400) before the dump has all arrived and then close
+// the connection; libcurl stops sending and reads the answer, but the connection can break before the
+// answer's end. A send or receive error after a refusal's status line still carries the server's
+// reason, as far as the body came. A 200 cut short is no proof the report was kept: without the
+// whole {"ok": true, "id": ...} it stays a network error.
+void TakeTransferFailure(CURL* curl, CURLcode code, const std::string& response, const char* errorText,
+                         Result& result)
+{
+    const std::string curlText = errorText[0] != '\0' ? errorText : curl_easy_strerror(code);
+    result.outcome = TransferFailure(code);
+    result.detail = curlText;
+    if (code != CURLE_SEND_ERROR && code != CURLE_RECV_ERROR)
+        return;
+    curl_easy_getinfo(curl, CURLINFO_RESPONSE_CODE, &result.httpStatus);
+    result.detail += " (curl " + std::to_string(code) + ", HTTP " + std::to_string(result.httpStatus) + ")";
+    if (result.httpStatus >= kHttpLowestRefusal)
+        result.outcome = AnswerOutcome(result.httpStatus, response);
+}
+
 bool AddPart(curl_mime* mime, const Part& part)
 {
     curl_mimepart* field = curl_mime_addpart(mime);
@@ -320,6 +341,9 @@ void SetTransferOptions(CURL* curl, const Address& address, curl_mime* mime, cur
     curl_easy_setopt(curl, CURLOPT_USERAGENT, kUserAgent);
     curl_easy_setopt(curl, CURLOPT_HTTPHEADER, headers);
     curl_easy_setopt(curl, CURLOPT_MIMEPOST, mime);
+    // An answer of 300 or more while the body is still going out: stop sending and read the answer.
+    // libcurl's default too; set here so it stays in sight.
+    curl_easy_setopt(curl, CURLOPT_KEEP_SENDING_ON_ERROR, 0L);
     curl_easy_setopt(curl, CURLOPT_CONNECTTIMEOUT_MS, kConnectTimeoutMs);
     curl_easy_setopt(curl, CURLOPT_TIMEOUT_MS, kTransferTimeoutMs);
     curl_easy_setopt(curl, CURLOPT_NOSIGNAL, 1L);
@@ -356,8 +380,7 @@ void Post(const Address& address, const Part& text, const Part* dump, Result& re
     const CURLcode code = curl_easy_perform(curl.get());
     if (code != CURLE_OK)
     {
-        result.outcome = TransferFailure(code);
-        result.detail = errorText[0] != '\0' ? errorText : curl_easy_strerror(code);
+        TakeTransferFailure(curl.get(), code, response, errorText, result);
         return;
     }
     curl_easy_getinfo(curl.get(), CURLINFO_RESPONSE_CODE, &result.httpStatus);

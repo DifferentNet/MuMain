@@ -20,6 +20,9 @@ and the report's folder and file names.
   time, the secure connection failed, busy (429: the server is busy right now or many reports came from this address
   recently; try again later), reception off (503 `off`), no room on the server (503 `full`), the report too large
   (413), or the server refused it with its code (also a redirect, and a 200 that isn't the server's own answer).
+  The server may refuse a report with a large dump before the dump has all arrived and then close the connection.
+  The player still sees the server's reason, not "network error". A 200 whose answer breaks off stays a network
+  error: without the whole answer the report doesn't count as sent.
 - **Open folder** (Открыть папку; No) opens the folder, as before: the player sends the files by hand.
 - **Close** (Закрыть; Cancel, also Esc and the window's close box) closes the dialog.
 
@@ -160,6 +163,9 @@ the files) over Schannel and thanks with the id. Then the dialog copy alone on t
 - answers: 429, 503 `full`, 503 `off`, 413, 400, a 302 (one request, the redirect not followed), 200 without `ok`,
   without the id or not JSON (refused), nothing listening (no connection, the folder opens), a dump over 16 MiB (the
   text goes alone), No (the folder, no request), Cancel (nothing);
+- refusals of a report with an 8 MiB dump, from a server that answers after the request's head: 429 and 503 `off`
+  in full, then it reads the rest to the end; 429 and 503 `full` with the answer cut short and the connection reset
+  (the reason shows, not "network error"); a 200 cut short the same way, the id already in it (network error);
 - addresses refused before connecting: `http://127.0.0.1:<port>@localhost:<port>/`, https with a user and password,
   plain http elsewhere, `localhost` by name, `127.0.0.1.example.invalid`; `HTTP://127.0.0.1` in capitals is taken;
 - files: in `%LOCALAPPDATA%\MuSkynet\CrashReports` (with `LOCALAPPDATA` pointed at a scratch folder) and through

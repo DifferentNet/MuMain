@@ -11,6 +11,7 @@ import os
 import re
 import shutil
 import socket
+import struct
 import subprocess
 import sys
 import tempfile
@@ -240,6 +241,98 @@ class FakeReportServer:
         self.server.server_close()
 
 
+HEAD_END = b"\r\n\r\n"
+RECEIVE_BYTES = 64 * 1024
+# How long the raw server waits for a connection or for bytes before it gives up on the dialog copy.
+RAW_SOCKET_TIMEOUT = 30
+ACCEPT_POLL = 0.2
+# The cut answer stays this long before the reset: the dialog copy reads what came by then, since a
+# reset throws away what it has not read yet. Its loop reads within milliseconds.
+RESET_DELAY = 0.5
+# Winsock's struct linger is two u_short: on, 0 seconds, so close() resets the connection.
+LINGER_RESET = struct.pack("HH", 1, 0)
+
+
+def read_head(connection):
+    """(request line and headers, the body's first bytes) of one request, read up to the blank line."""
+    data = b""
+    while HEAD_END not in data:
+        chunk = connection.recv(RECEIVE_BYTES)
+        if not chunk:
+            break
+        data += chunk
+    head, _, rest = data.partition(HEAD_END)
+    return head, rest
+
+
+def content_length(head):
+    match = re.search(rb"^content-length:\s*(\d+)", head, flags=re.I | re.M)
+    return int(match.group(1)) if match else 0
+
+
+def answer_head(status, length):
+    return (f"HTTP/1.1 {status} {http.HTTPStatus(status).phrase}\r\nContent-Type: application/json\r\n"
+            f"Content-Length: {length}\r\n\r\n").encode()
+
+
+class RawReportServer:
+    """The website as it refuses a large report on 127.0.0.1, without http.server: it reads the
+    request's head and answers `status` with `body` before the body has arrived. `cut` None: the
+    whole answer, then it stops writing and reads the rest to the end (the website's soft close). `cut` n:
+    the head and n bytes of the body, then a pause and a reset. `reads_body`: the whole request is
+    read before it answers. Keeps each request's head and how many body bytes came."""
+
+    def __init__(self, status, body, cut, reads_body=False):
+        self.status, self.body, self.cut, self.reads_body = status, body, cut, reads_body
+        self.requests, self.stopped = [], threading.Event()
+        self.listener = socket.create_server(("127.0.0.1", 0))
+        self.listener.settimeout(ACCEPT_POLL)
+        self.port = self.listener.getsockname()[1]
+        self.url = f"http://127.0.0.1:{self.port}{UPLOAD_PATH}"
+        self.thread = threading.Thread(target=self.serve, daemon=True)
+
+    def serve(self):
+        while not self.stopped.is_set():
+            try:
+                connection, _ = self.listener.accept()
+            except TimeoutError:
+                continue
+            with connection:
+                connection.settimeout(RAW_SOCKET_TIMEOUT)
+                try:
+                    self.answer(connection)
+                except OSError:
+                    pass  # the dialog copy hung up first: the request is kept as far as it came
+
+    def answer(self, connection):
+        head, rest = read_head(connection)
+        request = {"head": head, "received": len(rest)}
+        self.requests.append(request)
+        while self.reads_body and request["received"] < content_length(head):
+            chunk = connection.recv(RECEIVE_BYTES)
+            if not chunk:
+                break
+            request["received"] += len(chunk)
+        if self.cut is None:
+            connection.sendall(answer_head(self.status, len(self.body)) + self.body)
+            connection.shutdown(socket.SHUT_WR)
+            while chunk := connection.recv(RECEIVE_BYTES):
+                request["received"] += len(chunk)
+            return
+        connection.sendall(answer_head(self.status, len(self.body)) + self.body[:self.cut])
+        time.sleep(RESET_DELAY)
+        connection.setsockopt(socket.SOL_SOCKET, socket.SO_LINGER, LINGER_RESET)
+
+    def __enter__(self):
+        self.thread.start()
+        return self
+
+    def __exit__(self, *args):
+        self.stopped.set()
+        self.thread.join()
+        self.listener.close()
+
+
 def closed_port_url():
     """An address on this computer where nothing listens."""
     with socket.socket() as s:
@@ -383,6 +476,73 @@ def check_dialog(probe, text_path, name):
         problem = request_problem(requests[0], text_path, None if case.big_dump else dump_path)
         if problem:
             return f"dialog {name}: {problem}"
+    return None
+
+
+@dataclasses.dataclass
+class RefusalCase:
+    status: int
+    body: bytes
+    cut: int | None                # None: the whole answer, then the server reads to the end; n: n bytes, a reset
+    outcome: str                   # the [upload] outcome
+    needed: tuple                  # texts the log must have
+    reads_body: bool = False       # the server reads the whole request first
+
+
+# A dump of several MiB under the server's limit, more than the connection holds on its way: the
+# server answers while the dialog copy is still sending it.
+REFUSAL_DUMP_BYTES = 8 * 1024 * 1024
+NETWORK_ERROR = "ошибка сети"
+FULL_BODY = b'{"ok": false, "error": "full"}'
+
+# The server refuses a large report before its dump has arrived. The player sees the server's reason, also
+# when the connection breaks after the refusal's head; a 200 cut short is no proof the report was kept.
+REFUSAL_CASES = {
+    "rate-limited-early": RefusalCase(429, b'{"ok": false, "error": "limit"}', None, "rate-limited",
+                                      ("Не удалось отправить", "сервер сейчас занят")),
+    "reception-off-early": RefusalCase(503, b'{"ok": false, "error": "off"}', None, "reception-off",
+                                       ("приём отчётов на сервере сейчас выключен",)),
+    "rate-limited-reset": RefusalCase(429, b'{"ok": false, "error": "limit"}', 10, "rate-limited",
+                                      ("Не удалось отправить", "сервер сейчас занят")),
+    "storage-full-reset": RefusalCase(503, FULL_BODY, len(FULL_BODY) - 1, "storage-full", ("место для отчётов",)),
+    # All but the last brace: the id came, yet the report counts as not sent.
+    "sent-reset": RefusalCase(200, SENT_BODY, len(SENT_BODY) - 1, "network-error",
+                              ("Не удалось отправить", NETWORK_ERROR), reads_body=True),
+}
+
+
+def write_refusal_dump(text_path):
+    """A crash-*.dmp of REFUSAL_DUMP_BYTES next to the report, so the dialog takes it."""
+    dump_path = os.path.join(os.path.dirname(text_path), "crash-refusal.dmp")
+    with open(dump_path, "wb") as f:
+        f.write(DUMP_SIGNATURE + b"\0" * (REFUSAL_DUMP_BYTES - len(DUMP_SIGNATURE)))
+    return dump_path
+
+
+def check_refusal(probe, text_path, name):
+    case = REFUSAL_CASES[name]
+    dump_path = write_refusal_dump(text_path)
+    try:
+        with RawReportServer(case.status, case.body, case.cut, case.reads_body) as server:
+            notice = run_dialog(probe, text_path, dump_path, "yes", server.url)
+    finally:
+        os.remove(dump_path)
+    upload = (log_values(notice, "upload") or [""])[0]
+    if not upload.startswith(f"{case.outcome}, HTTP {case.status}, id , dump included"):
+        return f"refusal {name}: upload {upload!r}, expected {case.outcome} with the dump:\n{notice}"
+    missing = [text for text in case.needed if text not in notice]
+    if missing or (NETWORK_ERROR in notice) != (case.outcome == "network-error"):
+        return f"refusal {name}: the log lacks {missing} or says {NETWORK_ERROR!r} wrongly:\n{notice}"
+    if f"[open folder]\n{text_path}" not in notice:
+        return f"refusal {name}: the folder did not open:\n{notice}"
+    if len(server.requests) != 1 or not server.requests[0]["head"].startswith(f"POST {UPLOAD_PATH} ".encode()):
+        return f"refusal {name}: {len(server.requests)} requests, expected one POST to {UPLOAD_PATH}"
+    length, received = content_length(server.requests[0]["head"]), server.requests[0]["received"]
+    if length <= REFUSAL_DUMP_BYTES:
+        return f"refusal {name}: the request is smaller than the dump"
+    # The answer came before the connection could hold the dump: libcurl stopped sending at the refusal.
+    if case.cut is None and received >= length:
+        return f"refusal {name}: the dump went on after the refusal ({received} of {length} bytes)"
     return None
 
 
@@ -648,8 +808,8 @@ def check_hook_test(probe):
     return None, None
 
 
-UPLOAD_CHECKS = (1 + len(DIALOG_CASES) + len(ADDRESS_CASES) + len(LOCATION_CASES) + len(LANGUAGE_CASES) +
-                 len(LANGUAGE_CODES))
+UPLOAD_CHECKS = (1 + len(DIALOG_CASES) + len(REFUSAL_CASES) + len(ADDRESS_CASES) + len(LOCATION_CASES) +
+                 len(LANGUAGE_CASES) + len(LANGUAGE_CODES))
 
 
 def check_uploads(probe):
@@ -657,6 +817,7 @@ def check_uploads(probe):
     if problem:
         return [problem] + ["not run"] * (UPLOAD_CHECKS - 1)
     problems = [check_dialog(probe, text_path, name) for name in DIALOG_CASES]
+    problems += [check_refusal(probe, text_path, name) for name in REFUSAL_CASES]
     problems += [check_address(probe, text_path, name) for name in ADDRESS_CASES]
     problems += [check_location(probe, text_path, name) for name in LOCATION_CASES]
     problems += [check_language(probe, text_path, name) for name in LANGUAGE_CASES]
