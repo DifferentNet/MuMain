@@ -21,6 +21,6 @@ void OpenShop();
 // "/grstats": a client with the window gets "#GRW|1|..." and the window opens.
 void OpenWindow();
 
-// "/grstats" again for an open window (SafeZoneWatch): the fresh "#GRW|1|..." updates it.
+// "/grstats win" for an open window (SafeZoneWatch): the fresh "#GRW|0|..." updates it and never opens it.
 void RefreshWindow();
 } // namespace GameLogic::GrandStatsWindow

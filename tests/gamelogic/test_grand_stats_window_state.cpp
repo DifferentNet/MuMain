@@ -149,44 +149,73 @@ TEST_CASE("The Grand stats window asks again after the hero walks into or out of
 {
     using namespace std::chrono_literals;
     const auto start = SafeZoneWatch::Clock::time_point{} + 1h;
+    State state;
+    CHECK(state.Infos() == 0);
+    CHECK(state.Take(L"#GRW|0|1|5000|5000|4900|100|0|0|0|0|0|1|"));
+    CHECK(state.Take(L"#GRW|1|x"));
+    CHECK(state.Infos() == 1);
+    constexpr auto settle = SafeZoneWatch::SettleTime;
+    constexpr auto gap = SafeZoneWatch::RefreshGap;
     SafeZoneWatch watch;
     watch.Start(true);
+    int infos = 0;
 
     // The same flag never asks.
-    CHECK_FALSE(watch.Update(true, true, start));
-    CHECK_FALSE(watch.Update(true, true, start + 10s));
+    CHECK_FALSE(watch.Update(true, true, infos, start));
+    CHECK_FALSE(watch.Update(true, true, infos, start + 10s));
 
-    // Out of town: asks once the flag stayed for SettleTime.
+    // Out of town: asks once the flag stayed for SettleTime, and once only while the answer comes.
     const auto left = start + 20s;
-    CHECK_FALSE(watch.Update(false, true, left));
-    CHECK_FALSE(watch.Update(false, true, left + SafeZoneWatch::SettleTime - 1ms));
-    CHECK(watch.Update(false, true, left + SafeZoneWatch::SettleTime));
-    CHECK_FALSE(watch.Update(false, true, left + 2s));
+    CHECK_FALSE(watch.Update(false, true, infos, left));
+    CHECK_FALSE(watch.Update(false, true, infos, left + settle - 1ms));
+    CHECK(watch.Update(false, true, infos, left + settle));
+    CHECK_FALSE(watch.Update(false, true, infos, left + 1s));
+    ++infos; // the server's "#GRW|0|..."
+    CHECK_FALSE(watch.Update(false, true, infos, left + 2s));
+    CHECK_FALSE(watch.Update(false, true, infos, left + 20s));
 
     // A step back into town and out again before it settles asks nothing.
-    const auto edge = left + 5s;
-    CHECK_FALSE(watch.Update(true, true, edge));
-    CHECK_FALSE(watch.Update(false, true, edge + 100ms));
-    CHECK_FALSE(watch.Update(false, true, edge + 2s));
+    const auto edge = left + 30s;
+    CHECK_FALSE(watch.Update(true, true, infos, edge));
+    CHECK_FALSE(watch.Update(false, true, infos, edge + 100ms));
+    CHECK_FALSE(watch.Update(false, true, infos, edge + 2s));
 
     // Back in town soon after the last ask: waits for RefreshGap.
-    const auto back = left + SafeZoneWatch::SettleTime + 1s;
     SafeZoneWatch quick;
     quick.Start(true);
-    CHECK_FALSE(quick.Update(false, true, left));
-    CHECK(quick.Update(false, true, left + SafeZoneWatch::SettleTime));
-    CHECK_FALSE(quick.Update(true, true, back));
-    CHECK_FALSE(quick.Update(true, true, back + SafeZoneWatch::SettleTime));
-    CHECK(quick.Update(true, true, left + SafeZoneWatch::SettleTime + SafeZoneWatch::RefreshGap));
+    int quickInfos = 0;
+    CHECK_FALSE(quick.Update(false, true, quickInfos, left));
+    CHECK(quick.Update(false, true, quickInfos, left + settle));
+    ++quickInfos;
+    const auto back = left + settle + 1s;
+    CHECK_FALSE(quick.Update(true, true, quickInfos, back));
+    CHECK_FALSE(quick.Update(true, true, quickInfos, back + settle));
+    CHECK(quick.Update(true, true, quickInfos, left + settle + gap));
 
     // While a change awaits its answer the ask waits, then goes.
     SafeZoneWatch busy;
     busy.Start(false);
-    CHECK_FALSE(busy.Update(true, false, start));
-    CHECK_FALSE(busy.Update(true, false, start + 5s));
-    CHECK(busy.Update(true, true, start + 6s));
+    CHECK_FALSE(busy.Update(true, false, 0, start));
+    CHECK_FALSE(busy.Update(true, false, 0, start + 5s));
+    CHECK(busy.Update(true, true, 0, start + 6s));
+
+    // No "#GRW" for an ask (the limit refused it): asked again after RefreshGap, MaxTries times at most.
+    SafeZoneWatch refused;
+    refused.Start(true);
+    CHECK_FALSE(refused.Update(false, true, 0, start));
+    auto at = start + settle;
+    for (int i = 0; i < SafeZoneWatch::MaxTries; ++i, at += gap)
+    {
+        CHECK(refused.Update(false, true, 0, at));
+        CHECK_FALSE(refused.Update(false, true, 0, at + gap - 1ms));
+    }
+    CHECK_FALSE(refused.Update(false, true, 0, at + 1min));
+    // Back in town (what the server last said): nothing to ask; out again asks anew.
+    CHECK_FALSE(refused.Update(true, true, 0, at + 2min));
+    CHECK_FALSE(refused.Update(false, true, 0, at + 3min));
+    CHECK(refused.Update(false, true, 0, at + 3min + settle));
 
     // Opening again starts from the flag then.
     busy.Start(false);
-    CHECK_FALSE(busy.Update(false, true, start + 20s));
+    CHECK_FALSE(busy.Update(false, true, 0, start + 20s));
 }

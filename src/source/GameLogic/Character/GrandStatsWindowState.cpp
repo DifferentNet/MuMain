@@ -180,6 +180,7 @@ bool State::Take(std::wstring_view line)
                 m_openRequested = true;
             m_info = std::move(*info);
             m_hasInfo = true;
+            ++m_infos;
         }
         return true;
     }
@@ -230,14 +231,12 @@ void State::Reset()
 
 void SafeZoneWatch::Start(bool safe)
 {
+    *this = SafeZoneWatch{};
     m_seen = safe;
-    m_seenSince = {};
-    m_asked = safe;
-    m_hasAsked = false;
-    m_askedAt = {};
+    m_answered = safe;
 }
 
-bool SafeZoneWatch::Update(bool safe, bool canAsk, Clock::time_point now)
+bool SafeZoneWatch::Update(bool safe, bool canAsk, int infos, Clock::time_point now)
 {
     if (safe != m_seen)
     {
@@ -245,12 +244,31 @@ bool SafeZoneWatch::Update(bool safe, bool canAsk, Clock::time_point now)
         m_seenSince = now;
     }
 
-    if (m_seen == m_asked || !canAsk || now - m_seenSince < SettleTime || (m_hasAsked && now - m_askedAt < RefreshGap))
+    // A "#GRW" line after the ask answers it.
+    if (m_pending && infos != m_infosAtAsk)
+    {
+        m_pending = false;
+        m_answered = m_pendingFlag;
+        m_tries = 0;
+    }
+
+    if (m_seen == m_answered)
+    {
+        m_pending = false;
+        m_tries = 0;
+        return false;
+    }
+
+    if (!canAsk || m_tries >= MaxTries || now - m_seenSince < SettleTime
+        || (m_hasAsked && now - m_askedAt < RefreshGap))
         return false;
 
-    m_asked = m_seen;
+    m_pending = true;
+    m_pendingFlag = m_seen;
+    m_infosAtAsk = infos;
     m_hasAsked = true;
     m_askedAt = now;
+    ++m_tries;
     return true;
 }
 } // namespace GameLogic::GrandStatsWindow

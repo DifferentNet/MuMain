@@ -61,7 +61,8 @@ void OpenWindow()
 
 void RefreshWindow()
 {
-    OpenWindow();
+    if (CanSendCommand())
+        SendCommand(std::wstring(RefreshCommand));
 }
 
 namespace
