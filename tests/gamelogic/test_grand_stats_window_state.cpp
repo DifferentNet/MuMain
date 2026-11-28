@@ -218,4 +218,64 @@ TEST_CASE("The Grand stats window asks again after the hero walks into or out of
     // Opening again starts from the flag then.
     busy.Start(false);
     CHECK_FALSE(busy.Update(false, true, 0, start + 20s));
+
+    // A step back while the ask is out waits for its answer (which is for the other side), then asks once more.
+    SafeZoneWatch flip;
+    flip.Start(true);
+    int flipInfos = 0;
+    CHECK_FALSE(flip.Update(false, true, flipInfos, start));
+    CHECK(flip.Update(false, true, flipInfos, start + settle));
+    CHECK_FALSE(flip.Update(true, true, flipInfos, start + settle + 100ms));
+    CHECK_FALSE(flip.Update(true, true, flipInfos, start + settle + 1s));
+    ++flipInfos; // the answer for "out of town"
+    CHECK_FALSE(flip.Update(true, true, flipInfos, start + settle + 2s));
+    CHECK(flip.Update(true, true, flipInfos, start + settle + gap));
+    ++flipInfos; // the answer for the town
+    CHECK_FALSE(flip.Update(true, true, flipInfos, start + 10s));
+    CHECK_FALSE(flip.Update(true, true, flipInfos, start + 20s));
+}
+
+TEST_CASE("The Grand stats window keeps the refresh's refusal out of the hint")
+{
+    using namespace std::chrono_literals;
+    const auto start = State::Clock::time_point{} + 1h;
+    State state;
+    CHECK(state.Take(L"#GRW|0|1|5000|5000|5000|0|0|0|0|0|0|1|"));
+    const int answers = state.Answers();
+
+    // Refused: no answer counted, no hint.
+    state.RefreshSent(start);
+    CHECK(state.Take(L"#GRWK|0|Too many requests, try again in 5 s."));
+    CHECK(state.Answers() == answers);
+    CHECK(state.LastAnswerText().empty());
+
+    // A change sent after the refresh: the refresh's refusal comes first and leaves the change busy.
+    state.RefreshSent(start + 10s);
+    state.Sent(start + 10s + 100ms);
+    CHECK(state.Take(L"#GRWK|0|Too many requests, try again in 5 s."));
+    CHECK(state.IsBusy(start + 11s));
+    CHECK(state.Answers() == answers);
+    CHECK(state.Take(L"#GRWK|1|Done."));
+    CHECK_FALSE(state.IsBusy(start + 11s));
+    CHECK(state.Answers() == answers + 1);
+
+    // Answered by its "#GRW": the next answer is the change's.
+    state.RefreshSent(start + 20s);
+    CHECK(state.Take(L"#GRW|0|1|5000|5000|5000|0|0|0|0|0|0|1|"));
+    state.Sent(start + 21s);
+    CHECK(state.Take(L"#GRWK|0|No."));
+    CHECK(state.Answers() == answers + 2);
+
+    // No answer at all: a change RefreshAnswerTime later is not taken for its refusal.
+    state.RefreshSent(start + 30s);
+    state.Sent(start + 30s + State::RefreshAnswerTime);
+    CHECK(state.Take(L"#GRWK|0|No."));
+    CHECK(state.Answers() == answers + 3);
+
+    // Reset forgets it.
+    state.RefreshSent(start + 40s);
+    state.Reset();
+    state.Sent(start + 40s);
+    CHECK(state.Take(L"#GRWK|1|Done."));
+    CHECK(state.Answers() == answers + 4);
 }

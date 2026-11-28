@@ -268,10 +268,11 @@ bool mu::ui::window::CGrandStatsWindow::Update()
         if (click != Click::None)
             HandleClick(click, stat);
         // Walked into or out of a safe zone: the server says again what the buttons may do.
-        const auto& state = Stats::Window();
+        auto& state = Stats::Window();
         const auto now = Stats::State::Clock::now();
-        if (m_safeZoneWatch.Update(HeroInSafeZone(), state.HasInfo() && !state.IsBusy(now), state.Infos(), now))
-            Stats::RefreshWindow();
+        if (m_safeZoneWatch.Update(HeroInSafeZone(), state.HasInfo() && !state.IsBusy(now), state.Infos(), now)
+            && Stats::RefreshWindow())
+            state.RefreshSent(now);
     }
 
     SyncRmlModel();
