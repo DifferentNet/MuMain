@@ -94,7 +94,8 @@ bool ReadPiece(std::wstring_view rest, Piece& piece)
         }
     }
 
-    return piece.Index >= 0 && piece.Index < MaxPieces && piece.Group >= 0 && piece.Number >= 0
+    return piece.Index >= 0 && piece.Index < MaxPieces && piece.Group >= 0 && piece.Group < ItemGroupCount
+           && piece.Number >= 0 && piece.Number < ItemNumberCount
            && piece.Discriminator >= 0 && piece.MaxLevel >= 0 && piece.OptionMaxLevel >= 0;
 }
 } // namespace
@@ -165,7 +166,15 @@ Choice Fit(const Choice& choice, const Piece& piece)
     fit.OptionLevel = std::clamp(choice.OptionLevel, 0, std::max(piece.OptionMaxLevel, 0));
     fit.Luck = choice.Luck && piece.Luck;
     fit.Skill = choice.Skill && piece.Skill;
-    fit.Bonus = choice.Bonus > 0 && piece.HasBonus(choice.Bonus) ? choice.Bonus : 0;
+    // The highest bonus the piece has up to the chosen one: +10 on a piece with only +5 gives +5 (as the server).
+    fit.Bonus = 0;
+    for (const int level : piece.BonusLevels)
+    {
+        if (level <= choice.Bonus)
+        {
+            fit.Bonus = std::max(fit.Bonus, level);
+        }
+    }
     return fit;
 }
 

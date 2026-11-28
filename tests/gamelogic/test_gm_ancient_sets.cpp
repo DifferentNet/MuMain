@@ -128,6 +128,8 @@ TEST_CASE("Bad piece lines are skipped, bad bonus levels left out")
     CHECK(lines.Take(L"#GMSP|1|7|5|1|15|0|1"));
     CHECK(lines.Take(L"#GMSP|31|7|5|1|15|0|1|4|1"));
     CHECK(lines.Take(L"#GMSP|x|7|5|1|15|0|1|4|1"));
+    CHECK(lines.Take(L"#GMSP|2|16|5|1|15|0|1|4|1"));
+    CHECK(lines.Take(L"#GMSP|3|7|512|1|15|0|1|4|1"));
     CHECK(lines.Take(L"#GMS.|"));
     REQUIRE(lines.Pieces().size() == 1);
     CHECK(lines.Pieces()[0].BonusLevels == std::vector<int>{1, 2});
@@ -210,7 +212,7 @@ TEST_CASE("One choice is cut to what each piece can have, as on the server")
     const Choice all{15, 4, true, true, 2};
     CHECK(Fit(all, MakePiece(0, 15, false, true, 4, {1, 2})) == Choice{15, 4, true, false, 2});
     CHECK(Fit(all, MakePiece(1, 4, false, false, 0, {1, 2})) == Choice{4, 0, false, false, 2});
-    CHECK(Fit(all, MakePiece(2, 15, true, true, 3, {1})) == Choice{15, 3, true, true, 0});
+    CHECK(Fit(all, MakePiece(2, 15, true, true, 3, {1})) == Choice{15, 3, true, true, 1});
     CHECK(Fit(Choice{15, 4, true, true, 1}, MakePiece(2, 15, true, true, 3, {1})) == Choice{15, 3, true, true, 1});
     CHECK(Fit(all, MakePiece(3, 0, false, false, 0, {})) == Choice{});
     CHECK(Fit(Choice{7, 2, false, false, 0}, MakePiece(2, 15, true, true, 3, {1})) == Choice{7, 2, false, false, 0});

@@ -27,6 +27,9 @@ inline constexpr int MaxOptionLevel = 15;
 inline constexpr int MaxBonus = 2;
 // The piece mask is an int.
 inline constexpr int MaxPieces = 31;
+// The item groups and numbers a piece may name (the client's 16 groups of MAX_ITEM_INDEX 512 items).
+inline constexpr int ItemGroupCount = 16;
+inline constexpr int ItemNumberCount = 512;
 // The class filter's choices: all, then Dark Wizard, Dark Knight, Fairy Elf, Magic Gladiator, Dark Lord.
 inline constexpr int FilterCount = 6;
 
