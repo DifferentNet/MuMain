@@ -12,6 +12,7 @@
 
 #include <shellapi.h>
 
+#include "Core/Platform/win32/CrashNotice.h"
 #include "Core/Platform/win32/CrashReportWriter.h"
 
 namespace Core::Platform::CrashReport
@@ -20,7 +21,6 @@ namespace
 {
 
 constexpr std::size_t kPathCapacity = MAX_PATH * 2;
-constexpr std::size_t kNoticeCapacity = 4096;
 constexpr wchar_t kNoticeOption[] = L"--crash-notice";
 // The notice copy holds this event (with its own process id) while it runs, so the launcher tells it
 // from a running game (launcher/Updater.cs on the server).
@@ -31,8 +31,6 @@ constexpr wchar_t kFolderName[] = L"CrashReports";
 // control socket (the in-game tests) shows none either.
 constexpr wchar_t kNoDialogVariable[] = L"MU_CRASH_REPORT_NO_DIALOG";
 constexpr wchar_t kControlSocketVariable[] = L"MU_CONTROL_SOCKET";
-// Tests: the notice process writes its text to this file instead of showing the dialog.
-constexpr wchar_t kNoticeLogVariable[] = L"MU_CRASH_REPORT_NOTICE_LOG";
 // Room the crash handler keeps on a thread whose stack overflowed.
 constexpr ULONG kStackGuaranteeBytes = 64 * 1024;
 constexpr SIZE_T kWriterStackBytes = 512 * 1024;
@@ -66,13 +64,6 @@ DWORD s_writerThreadId = 0;
 HANDLE s_writer = nullptr;
 bool s_showDialog = true;
 CrashContext s_crash;
-wchar_t s_notice[kNoticeCapacity] = {};
-
-const wchar_t* FileName(const wchar_t* path)
-{
-    const wchar_t* slash = std::wcsrchr(path, L'\\');
-    return slash != nullptr ? slash + 1 : path;
-}
 
 // The dialog is shown by a second copy of the game (RunNoticeIfAsked), so the crashed one closes at
 // once: it doesn't stay connected, and its other threads don't run on behind the dialog.
@@ -271,70 +262,6 @@ bool DialogWanted()
     return GetEnvironmentVariableW(kControlSocketVariable, value, 8) == 0;
 }
 
-// Whether the start of the report's text (ASCII, a few KB) contains `needle`.
-bool ReportMentions(const wchar_t* textPath, const char* needle)
-{
-    HANDLE file = CreateFileW(textPath, GENERIC_READ, FILE_SHARE_READ, nullptr, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL,
-                              nullptr);
-    if (file == INVALID_HANDLE_VALUE)
-        return false;
-    char buffer[4096] = {};
-    DWORD read = 0;
-    const BOOL ok = ReadFile(file, buffer, sizeof(buffer) - 1, &read, nullptr);
-    CloseHandle(file);
-    return ok && read > 0 && std::strstr(buffer, needle) != nullptr;
-}
-
-void ComposeNotice(const wchar_t* textPath, const wchar_t* dumpPath)
-{
-    if (textPath[0] == L'\0')
-    {
-        std::swprintf(s_notice, kNoticeCapacity,
-                      L"MU Skynet закрылась из-за ошибки. Отчёт записать не удалось.\n\n"
-                      L"MU Skynet closed because of an error. The crash report could not be written.");
-        return;
-    }
-    const std::wstring text(textPath);
-    const std::wstring folder = text.substr(0, text.find_last_of(L'\\'));
-    const wchar_t* gpuHint = ReportMentions(textPath, kGpuLostMarker)
-                                 ? L"Видеокарта перестала отвечать. Обновите драйвер видеокарты.\n"
-                                   L"The graphics card stopped responding. Please update its driver.\n\n"
-                                 : L"";
-    std::swprintf(s_notice, kNoticeCapacity,
-                  L"MU Skynet закрылась из-за ошибки.\n\n%ls"
-                  L"Отчёт сохранён в папке:\n%ls\n\n"
-                  L"Пришлите оба файла (%ls и %ls) администратору в личные сообщения Discord, не в общий канал: "
-                  L"в них могут быть данные вашего входа. По ним мы найдём и исправим причину.\n\n"
-                  L"MU Skynet closed because of an error. The report is in the folder above; please send both "
-                  L"files to an admin in a private Discord message, not a public channel (they may hold your "
-                  L"login details), so we can fix it.\n\n"
-                  L"Открыть папку? / Open the folder?",
-                  gpuHint, folder.c_str(), FileName(textPath), dumpPath[0] != L'\0' ? FileName(dumpPath) : L"-");
-}
-
-void OpenFolderAt(const wchar_t* path)
-{
-    std::wstring commandLine = L"explorer.exe /select,\"" + std::wstring(path) + L"\"";
-    STARTUPINFOW startup = {};
-    startup.cb = sizeof(startup);
-    PROCESS_INFORMATION process = {};
-    if (CreateProcessW(nullptr, commandLine.data(), nullptr, nullptr, FALSE, 0, nullptr, nullptr, &startup, &process))
-    {
-        CloseHandle(process.hThread);
-        CloseHandle(process.hProcess);
-    }
-}
-
-void WriteNoticeLog(const wchar_t* logPath)
-{
-    HANDLE file = CreateFileW(logPath, GENERIC_WRITE, 0, nullptr, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr);
-    if (file == INVALID_HANDLE_VALUE)
-        return;
-    DWORD written = 0;
-    WriteFile(file, s_notice, static_cast<DWORD>(std::wcslen(s_notice) * sizeof(wchar_t)), &written, nullptr);
-    CloseHandle(file);
-}
-
 } // namespace
 
 void ReportFailure(const char* what)
@@ -363,20 +290,7 @@ bool RunNoticeIfAsked()
         std::swprintf(eventName, 64, L"%ls%lu", kNoticeEventPrefix, GetCurrentProcessId());
         HANDLE marker = CreateEventW(nullptr, TRUE, FALSE, eventName);  // lives until this copy exits
         (void)marker;
-        ComposeNotice(arguments[2], arguments[3]);
-        wchar_t logPath[kPathCapacity] = {};
-        const DWORD logLength = GetEnvironmentVariableW(kNoticeLogVariable, logPath, static_cast<DWORD>(kPathCapacity));
-        if (logLength > 0 && logLength < kPathCapacity)
-        {
-            WriteNoticeLog(logPath);
-        }
-        else
-        {
-            const UINT style =
-                (arguments[2][0] != L'\0' ? MB_YESNO : MB_OK) | MB_ICONERROR | MB_TOPMOST | MB_SETFOREGROUND;
-            if (MessageBoxW(nullptr, s_notice, L"MU Skynet", style) == IDYES)
-                OpenFolderAt(arguments[2]);
-        }
+        Notice::Run(arguments[2], arguments[3]);
     }
     LocalFree(arguments);
     return asked;

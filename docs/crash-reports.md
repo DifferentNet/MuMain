@@ -5,9 +5,55 @@ When the Windows client crashes, it leaves a report the player can send us, and 
 ## What the player sees
 
 The game closes at once (it does not stay connected to the server). A second copy, `Main.exe --crash-notice <txt>
-<dmp>`, shows a dialog in Russian and English: the game closed because of an error, the folder with the report, and a
-request to send both files to an admin in a private Discord message, not a public channel, since the dump can hold the
-player's login details. **Yes** opens the folder in Explorer with the report selected.
+<dmp>`, shows a dialog in Russian and English: the game closed because of an error (after a lost GPU device also:
+update the graphics driver), and the question whether to send the report to the developers, with what that means: the
+error's description and a snapshot of the game's memory go, the snapshot may hold the player's login details, the
+report is kept for 14 days and only admins see it. Then the report's folder and file names.
+
+- **Yes** (Да) sends the report. While it travels, a small window "Отправляем отчёт разработчикам… / Sending the report
+  to the developers…" with the wait cursor stays on top (it can't be closed; the upload gives up by itself after 10
+  seconds without a connection or 60 seconds in all). Then a second window: "Отчёт отправлен, спасибо!" with the
+  server's report number (and a note when the dump was left out), or "Не удалось отправить отчёт: <reason>", after
+  which the folder opens in Explorer with the report selected, to send both files to an admin by hand in a private
+  Discord message. The reasons: no connection to the server, no answer in time, the secure connection failed, busy
+  (429: the server is busy right now or many reports came from this address recently; try again later), reception
+  off (503 `off`), no room on the server (503 `full`), the report too large (413), or the server refused it with its
+  code (also a redirect, and a 200 that isn't the server's own answer).
+- **No** (Нет) opens the folder, as before: the player sends the files by hand.
+- **Cancel** (Отмена) closes the dialog.
+
+No is the default button, so a key pressed by chance while the game closes never sends the dump. The buttons carry
+the language of Windows, which is why the text names each of them in both languages. The dialog is a plain
+`MessageBoxW` (`Main.exe` has no common controls 6 manifest, so `TaskDialogIndirect` isn't there), the same under
+Wine. When the report could not be written at all, the dialog only says so.
+
+The dialog takes only a report the game writes: `crash-*.txt` and `crash-*.dmp` in the `CrashReports` folder next to
+`Main.exe` or in `%LOCALAPPDATA%\MuSkynet\CrashReports` (the paths made absolute first, so `..` leads nowhere else).
+For any other files on its command line it only says "Отчёт не найден / The crash report was not found": nothing is
+sent and no folder opens.
+
+The dialog: `Core/Platform/win32/CrashNotice.cpp`; its texts: `CrashNoticeText.cpp`; which files it takes:
+`CrashReportFiles.cpp`; the upload: `CrashReportUpload.cpp`; the wait window: `CrashSendingWindow.cpp`.
+
+## What is sent and where
+
+`POST https://skynet-mu.net/crash-report`, the website's endpoint (server repository, `server/signup/app.py` and
+`server/docs/website.md` "Crash reports"), as `multipart/form-data` with a `Content-Length` (never chunked), the
+`User-Agent` `MuSkynet-CrashReport/1`, no cookie and no login:
+
+- part `txt`: the `.txt` (at most 64 KiB; a larger one is not sent at all);
+- part `dmp`: the `.dmp`, when there is one and it has at most 16 MiB. A larger dump stays behind, the text goes
+  alone and the thanks window says so.
+
+The answers: 200 `{"ok": true, "id": "..."}` (the id is shown), 429 busy or the limit, 503 with `full` no room, any
+other 503 reception off, 413 too large, anything else refused with its code. A 200 without `"ok": true` and an id (a
+captive portal, a proxy's page) counts as refused, and so does a redirect, which is not followed.
+
+The upload uses libcurl, which the game already has for the shop's downloads (`libcurl.dll` next to `Main.exe`, no
+new file). Its TLS is Windows' own Schannel: the certificate must chain to a root Windows trusts and name the host;
+revocation is checked where Windows can (a revocation server out of reach doesn't fail the upload). Only the address's
+own scheme is used and no redirect is followed. libcurl doesn't read Windows' proxy settings, only the usual
+`https_proxy` / `HTTPS_PROXY` / `NO_PROXY` variables.
 
 ## Where the report is
 
@@ -55,9 +101,56 @@ that `Main.pdb`; without it, look up the call stack offsets in `Main.map`.
 ## Tests and automated runs
 
 `MU_CRASH_REPORT_NO_DIALOG=1` writes the report without showing the dialog; a client started with `MU_CONTROL_SOCKET`
-(the in-game tests) shows none either. With `MU_CRASH_REPORT_NOTICE_LOG=<file>` the `--crash-notice` copy writes the
-dialog's text (UTF-16) to that file instead of showing it. The `crash_report` test
-(`tests/platform/test_crash_report.py`) crashes `crash_report_probe` each of the ways above and checks the files, then
-checks that each dump was written by the second copy and holds the exception, also for an exception escaping a
-thread and for a `CrashReports` folder deleted before the crash, then crashes it once with the dialog wanted and
-checks that the second copy names the report, and once more as a lost GPU, whose dialog has the driver hint. `MU_TEST_GPU_LOST=1` makes the game's renderer fail every frame as on a lost device, to see the whole path in the game.
+(the in-game tests) shows none either. `MU_TEST_GPU_LOST=1` makes the game's renderer fail every frame as on a lost
+device, to see the whole path in the game.
+
+The dialog copy (`--crash-notice`) reads:
+
+- `MU_CRASH_REPORT_NOTICE_LOG=<file>`: show no window and start no Explorer; instead write what would happen to that
+  file (UTF-16, once at the end: beside it, then renamed, so a file that is there is complete). Each entry is a
+  `[label]` line and its value: `[window]` each window's text, `[answer]` `yes`, `no` or `cancel`, `[upload]` the
+  outcome (`sent`, `rate-limited`, `storage-full`, `reception-off`, `server-unreachable`, `secure-connection-failed`,
+  `bad-address`, ...), the HTTP status, the id and whether the dump went, then the server's answer or libcurl's error,
+  then libcurl's version (it names the TLS: `Schannel`), `[open folder]` the file Explorer would select.
+- `MU_CRASH_REPORT_NOTICE_ANSWER=yes|no|cancel`: the answer to the first window, only together with the log (without
+  it the answer is `cancel`).
+- `MU_CRASH_REPORT_URL=<address>`: where to send instead of `https://skynet-mu.net/crash-report`, also in the real
+  game (a test server). The address is parsed as libcurl reads it: `https` to any host, or plain `http` only to the
+  host `127.0.0.1`, in either case without a user name or password (`http://127.0.0.1:1@elsewhere/` would go to
+  `elsewhere`); the scheme's case doesn't matter. Anything else fails as `bad-address` before connecting.
+
+The `crash_report` test (`tests/platform/test_crash_report.py`) crashes `crash_report_probe` each of the ways above and
+checks the files, then checks that each dump was written by the second copy and holds the exception, also for an
+exception escaping a thread and for a `CrashReports` folder deleted before the crash. Then it crashes it with the
+dialog wanted and no answer, and once more as a lost GPU, whose dialog has the driver hint: the second copy names the
+report and Cancel does nothing else. Then the upload, against a server of its own on `127.0.0.1`: Yes after a real
+crash posts both files (path, `Content-Length` = the body, no chunks, the `User-Agent`, no cookie, the parts equal to
+the files) over Schannel and thanks with the id. Then the dialog copy alone on that report:
+
+- answers: 429, 503 `full`, 503 `off`, 413, 400, a 302 (one request, the redirect not followed), 200 without `ok`,
+  without the id or not JSON (refused), nothing listening (no connection, the folder opens), a dump over 16 MiB (the
+  text goes alone), No (the folder, no request), Cancel (nothing);
+- addresses refused before connecting: `http://127.0.0.1:<port>@localhost:<port>/`, https with a user and password,
+  plain http elsewhere, `localhost` by name, `127.0.0.1.example.invalid`; `HTTP://127.0.0.1` in capitals is taken;
+- files: in `%LOCALAPPDATA%\MuSkynet\CrashReports` (with `LOCALAPPDATA` pointed at a scratch folder) and through
+  `CrashReports\..\CrashReports` they go; in another folder named `CrashReports`, not named `crash-*`, a dump from
+  elsewhere, `CrashReports\..\crash-*.txt` and a stream name (`crash-*.txt:hidden`) they don't, and the dialog only
+  says the report was not found.
+
+It ends with "N of N checks passed".
+
+`windows-x64` builds no tests (`BUILD_TESTING` is off). To run this one by hand after a client build, from a
+Developer PowerShell for VS (x64), in the repository's root:
+
+```powershell
+$vcpkg = "out\build\windows-x64\vcpkg_installed\x64-windows"
+$win32 = "src\source\Core\Platform\win32"
+mkdir out\crash-probe -Force | Out-Null
+cl /nologo /utf-8 /W4 /EHsc /std:c++20 /O2 /MD /Isrc\source "/I$vcpkg\include" tests\platform\crash_report_probe.cpp `
+   $win32\CrashNotice.cpp $win32\CrashNoticeText.cpp $win32\CrashReport.cpp $win32\CrashReportFiles.cpp `
+   $win32\CrashReportUpload.cpp `
+   $win32\CrashReportWriter.cpp $win32\CrashSendingWindow.cpp /Foout\crash-probe\ /Fe:out\crash-probe\crash_report_probe.exe `
+   /link "/LIBPATH:$vcpkg\lib" libcurl.lib user32.lib shell32.lib gdi32.lib
+copy "$vcpkg\bin\libcurl.dll", "$vcpkg\bin\z.dll" out\crash-probe
+python tests\platform\test_crash_report.py out\crash-probe\crash_report_probe.exe
+```

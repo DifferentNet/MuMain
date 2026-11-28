@@ -93,13 +93,19 @@ add_test(
 )
 
 # Crash reports (Core/Platform/CrashReport.h): a probe crashes each supported way, the script
-# checks the .txt and .dmp it leaves.
+# checks the .txt and .dmp it leaves, then the crash dialog's upload against a server on 127.0.0.1.
 if(WIN32)
+    find_package(CURL REQUIRED)
     add_executable(crash_report_probe crash_report_probe.cpp
+        ${CMAKE_SOURCE_DIR}/src/source/Core/Platform/win32/CrashNotice.cpp
+        ${CMAKE_SOURCE_DIR}/src/source/Core/Platform/win32/CrashNoticeText.cpp
         ${CMAKE_SOURCE_DIR}/src/source/Core/Platform/win32/CrashReport.cpp
-        ${CMAKE_SOURCE_DIR}/src/source/Core/Platform/win32/CrashReportWriter.cpp)
+        ${CMAKE_SOURCE_DIR}/src/source/Core/Platform/win32/CrashReportFiles.cpp
+        ${CMAKE_SOURCE_DIR}/src/source/Core/Platform/win32/CrashReportUpload.cpp
+        ${CMAKE_SOURCE_DIR}/src/source/Core/Platform/win32/CrashReportWriter.cpp
+        ${CMAKE_SOURCE_DIR}/src/source/Core/Platform/win32/CrashSendingWindow.cpp)
     target_include_directories(crash_report_probe PRIVATE ${CMAKE_SOURCE_DIR}/src/source)
-    target_link_libraries(crash_report_probe PRIVATE user32 shell32)
+    target_link_libraries(crash_report_probe PRIVATE user32 shell32 gdi32 CURL::libcurl)
     if(MSVC)
         target_compile_options(crash_report_probe PRIVATE /utf-8)
     endif()
