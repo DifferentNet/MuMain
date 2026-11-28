@@ -120,6 +120,25 @@ TEST_CASE("A refused set gives its place in the queue to the next one")
     CHECK(lines.PiecesSet() == 4);
 }
 
+TEST_CASE("Pieces cut off by a refusal don't go to the next set")
+{
+    Lines lines;
+    lines.Asked(3);
+    lines.Asked(4);
+
+    // Set 3's answer fails after one piece: the server sends its refusal and no "#GMS.|".
+    CHECK(lines.Take(L"#GMSP|0|7|5|1|15|0|1|4|1,2"));
+    lines.Refused();
+
+    CHECK(lines.Take(L"#GMSP|0|8|5|1|15|0|1|4|1,2"));
+    CHECK(lines.Take(L"#GMSP|1|9|5|1|15|0|1|4|1,2"));
+    CHECK(lines.Take(L"#GMS.|"));
+    CHECK(lines.PiecesSet() == 4);
+    REQUIRE(lines.Pieces().size() == 2);
+    CHECK(lines.Pieces()[0].Group == 8);
+    CHECK(lines.Pieces()[1].Group == 9);
+}
+
 TEST_CASE("Bad piece lines are skipped, bad bonus levels left out")
 {
     Lines lines;

@@ -289,6 +289,14 @@ void Lines::Refused()
     {
         m_asked.pop_front();
     }
+
+    // A refusal after some of the pieces (the server failed in the middle, with no "#GMS.|"): they belong to that
+    // answer, not to the next set's.
+    if (m_receiving == Receiving::Pieces)
+    {
+        m_piecesIncoming.clear();
+        m_receiving = Receiving::Nothing;
+    }
 }
 
 void Lines::Reset()

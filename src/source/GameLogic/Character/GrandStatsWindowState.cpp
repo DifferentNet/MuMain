@@ -176,10 +176,13 @@ bool State::Take(std::wstring_view line)
         // A malformed line still stays out of the chat.
         if (auto info = ParseInfo(line))
         {
+            // The refresh's answer when one was out.
+            m_refreshOut = false;
             if (info->open)
                 m_openRequested = true;
             m_info = std::move(*info);
             m_hasInfo = true;
+            ++m_infos;
         }
         return true;
     }
@@ -188,6 +191,14 @@ bool State::Take(std::wstring_view line)
     {
         if (auto answer = ParseAnswer(line))
         {
+            if (m_refreshOut && !answer->succeeded)
+            {
+                // The refresh's refusal (it goes out only while no change is busy, so its answer comes first):
+                // nothing the player did, so no hint and the busy state stays; SafeZoneWatch asks again. A success
+                // is never the refresh's (it answers with "#GRW"): a change answered late still counts.
+                m_refreshOut = false;
+                return true;
+            }
             m_busy = false;
             m_lastOk = answer->succeeded;
             m_lastText = std::move(answer->text);
@@ -206,8 +217,17 @@ bool State::TakeOpenRequest()
     return requested;
 }
 
+void State::RefreshSent(Clock::time_point now)
+{
+    m_refreshOut = true;
+    m_refreshAt = now;
+}
+
 void State::Sent(Clock::time_point now)
 {
+    // A refresh with no answer for that long got none: the change's answer must not be taken for its refusal.
+    if (m_refreshOut && now - m_refreshAt >= RefreshAnswerTime)
+        m_refreshOut = false;
     m_busy = true;
     m_sentAt = now;
 }
@@ -224,7 +244,65 @@ void State::Reset()
     m_openRequested = false;
     m_busy = false;
     m_sentAt = {};
+    m_refreshOut = false;
+    m_refreshAt = {};
     m_lastOk = false;
     m_lastText.clear();
+}
+
+void SafeZoneWatch::Start(bool safe)
+{
+    *this = SafeZoneWatch{};
+    m_seen = safe;
+    m_answered = safe;
+}
+
+bool SafeZoneWatch::Update(bool safe, bool canAsk, int infos, Clock::time_point now)
+{
+    if (safe != m_seen)
+    {
+        m_seen = safe;
+        m_seenSince = now;
+    }
+
+    if (m_pending)
+    {
+        if (infos != m_infosAtAsk)
+        {
+            // A "#GRW" line after the ask answers it, for the flag it was asked with.
+            m_pending = false;
+            m_answered = m_pendingFlag;
+            m_tries = 0;
+        }
+        else if (now - m_askedAt < RefreshGap)
+        {
+            // Still out. A step back meanwhile waits for it too: the answer may be for the other side, and the
+            // comparison below then asks once more.
+            return false;
+        }
+        else
+        {
+            // No line (the limit refused it): asked again below while the flag still differs.
+            m_pending = false;
+        }
+    }
+
+    if (m_seen == m_answered)
+    {
+        m_tries = 0;
+        return false;
+    }
+
+    if (!canAsk || m_tries >= MaxTries || now - m_seenSince < SettleTime
+        || (m_hasAsked && now - m_askedAt < RefreshGap))
+        return false;
+
+    m_pending = true;
+    m_pendingFlag = m_seen;
+    m_infosAtAsk = infos;
+    m_hasAsked = true;
+    m_askedAt = now;
+    ++m_tries;
+    return true;
 }
 } // namespace GameLogic::GrandStatsWindow

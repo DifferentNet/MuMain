@@ -21,6 +21,8 @@ namespace GameLogic::GrandStatsWindow
 inline constexpr std::wstring_view InfoPrefix = L"#GRW|";
 inline constexpr std::wstring_view AnswerPrefix = L"#GRWK|";
 inline constexpr std::wstring_view ResetCommand = L"/grstats win reset";
+// The open window asks again (SafeZoneWatch): the answer is "#GRW|0|...", or "#GRWK|0|..." for a refused limit.
+inline constexpr std::wstring_view RefreshCommand = L"/grstats win";
 inline constexpr std::wstring_view ShopCommand = L"/grshop";
 
 // The stats in the server's order; command only for a class with it (the Dark Lord).
@@ -106,12 +108,18 @@ public:
 
     // A change went out at `now`: busy until its answer or the timeout.
     void Sent(Clock::time_point now);
+    // The open window's refresh ("/grstats win", SafeZoneWatch) went out at `now`. Its answer is the next window line;
+    // its refusal ("#GRWK|0|...", never a success) is swallowed: no hint, no answer counted, the busy state untouched.
+    void RefreshSent(Clock::time_point now);
+    static constexpr auto RefreshAnswerTime = std::chrono::seconds(3);
     bool IsBusy(Clock::time_point now) const;
 
     bool LastAnswerSucceeded() const { return m_lastOk; }
     const std::wstring& LastAnswerText() const { return m_lastText; }
     // Counts up on every answer, so the window notices a new one.
     int Answers() const { return m_answers; }
+    // Counts up on every "#GRW" line, so SafeZoneWatch sees its ask answered.
+    int Infos() const { return m_infos; }
 
     // Forgets everything, e.g. when the character changed.
     void Reset();
@@ -125,5 +133,42 @@ private:
     bool m_lastOk = false;
     std::wstring m_lastText;
     int m_answers = 0;
+    int m_infos = 0;
+    bool m_refreshOut = false;
+    Clock::time_point m_refreshAt{};
+};
+
+// Tells an open window when to ask the server again because the hero walked into or out of a safe zone, so its
+// buttons and reason follow (the server decides; the client's flag only says when to ask). It asks once the new flag
+// stayed for SettleTime, and RefreshGap at least after the last ask, so walking along a town's edge asks rarely. An
+// ask with no "#GRW" line RefreshGap after it (the limit refused it) is asked again, MaxTries times at most.
+class SafeZoneWatch
+{
+public:
+    using Clock = std::chrono::steady_clock;
+
+    static constexpr auto SettleTime = std::chrono::milliseconds(500);
+    static constexpr auto RefreshGap = std::chrono::seconds(3);
+    static constexpr int MaxTries = 3;
+
+    // The window opened with the hero's flag: the server's next answer is about it.
+    void Start(bool safe);
+
+    // True when the window should ask now. canAsk is false while a change awaits its answer (which brings a fresh
+    // line anyway); the ask then waits. infos is State::Infos().
+    [[nodiscard]] bool Update(bool safe, bool canAsk, int infos, Clock::time_point now);
+
+private:
+    // The flag now and since when, and the flag the server last answered for.
+    bool m_seen = false;
+    Clock::time_point m_seenSince{};
+    bool m_answered = false;
+    // The ask out: for which flag, the info lines before it, when, and how many times for this flag.
+    bool m_pending = false;
+    bool m_pendingFlag = false;
+    int m_infosAtAsk = 0;
+    bool m_hasAsked = false;
+    Clock::time_point m_askedAt{};
+    int m_tries = 0;
 };
 } // namespace GameLogic::GrandStatsWindow
