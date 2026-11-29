@@ -112,6 +112,9 @@ constexpr auto NoFriendSayRepeat = std::chrono::seconds(3);
 constexpr auto LongestCharge = std::chrono::seconds(5);
 // The pad's Teleport jumps at least this many tiles, else it does not go off.
 constexpr int ShortestTeleport = 2;
+// A finger's Teleport pressed while the joystick pushed still jumps this long after it was let go: the
+// walk stops first (StandTime), and the thumb often leaves the stick meanwhile.
+constexpr auto FingerJumpOwed = std::chrono::milliseconds(600);
 
 // How far ahead the joystick walks, in tiles, and the shorter walk tried along a wall.
 constexpr int StickTiles = 4;
@@ -224,6 +227,11 @@ Clock::time_point g_petCommandAt;
 // When the zen underfoot is looked for next.
 Clock::time_point g_zenUnderfootAt;
 Clock::time_point g_noFriendSaidAt;
+// Until when a finger's Teleport pressed under a pushed joystick still jumps (FingerJumps), and the way the
+// joystick pushed then (screen directions, as g_stickAimX/Y): the walk's own way lags while it is blocked.
+Clock::time_point g_fingerJumpUntil;
+float g_fingerJumpX = 0.f;
+float g_fingerJumpY = 0.f;
 
 bool InWorld()
 {
@@ -571,8 +579,8 @@ int TargetToFight()
         return g_targetKey;
 
     // The pad's walk tilts the choice its way: a foe ahead beats one as near behind (pad round 3,
-    // 2026-11-13). Touch and the mouse keep the plain nearest.
-    const bool tilts = g_padPlaysWorld && IsSteering() && g_steering.active;
+    // 2026-11-13); the touch joystick's walk too (round 34). The mouse keeps the plain nearest.
+    const bool tilts = (g_padPlaysWorld || g_controlsShown) && IsSteering() && g_steering.active;
     int nearestKey = NoTarget;
     float nearestScore = static_cast<float>(TargetRange) * 3.f;
     for (int i = 0; i < MAX_CHARACTERS_CLIENT; ++i)
@@ -1147,14 +1155,28 @@ bool IsTeleportTile(int tileX, int tileY)
 
 // Where the pad's Teleport lands: the farthest free tile within the skill's reach the way the left
 // stick points now (also where no walk goes: across water, over a fence), or with the stick at rest
-// the way the character last walked, or up the screen before any walk.
+// the way the character last walked, or up the screen before any walk. A finger's jump (FingerJumps,
+// round 34) reads the touch joystick in the left stick's place, and the way it pushed last while the jump
+// is owed after it was let go; the pad's reads the pad as before.
 bool PadTeleportTile(ActionSkillType skill, int& tileX, int& tileY)
 {
     float dirX = g_steering.dirX;
     float dirY = g_steering.dirY;
-    if (g_padAimX != 0.f || g_padAimY != 0.f)
+    float aimX = g_padAimX;
+    float aimY = g_padAimY;
+    if (!g_padPlaysWorld)
     {
-        if (!ScreenToMap(g_padAimX, g_padAimY, dirX, dirY))
+        aimX = g_stickAimX;
+        aimY = g_stickAimY;
+        if (aimX == 0.f && aimY == 0.f && Clock::now() < g_fingerJumpUntil)
+        {
+            aimX = g_fingerJumpX;
+            aimY = g_fingerJumpY;
+        }
+    }
+    if (aimX != 0.f || aimY != 0.f)
+    {
+        if (!ScreenToMap(aimX, aimY, dirX, dirY))
             return false;
     }
     else if (dirX == 0.f && dirY == 0.f && !ScreenToMap(0.f, -1.f, dirX, dirY))
@@ -1234,6 +1256,31 @@ Progress PadTeleportAlly(ActionSkillType skill)
                              mu::ui::window::TYPE_ERROR_MESSAGE);
     }
     return Progress::Done;
+}
+
+// Round 34: a finger's Teleport jumps as the pad's does (PadTeleport) while the touch joystick pushes,
+// and a moment after it was let go if pressed while it pushed (FingerJumpOwed). With the joystick at
+// rest the button only selects the skill, aimed by a long press on the ground, as before.
+bool FingerJumps(ActionSkillType skill)
+{
+    if (g_padPlaysWorld || skill != AT_SKILL_TELEPORT)
+        return false;
+    const auto now = Clock::now();
+    if (g_stickAimX != 0.f || g_stickAimY != 0.f)
+    {
+        g_fingerJumpUntil = now + FingerJumpOwed;
+        g_fingerJumpX = g_stickAimX;
+        g_fingerJumpY = g_stickAimY;
+        return true;
+    }
+    return now < g_fingerJumpUntil;
+}
+
+// Round 34: a finger's Teleport Ally summons the party member chosen on the party card (ToggleFriend),
+// as the pad's summons the one RB chose (PadTeleportAlly). With none chosen it only selects the skill.
+bool FingerSummons(ActionSkillType skill)
+{
+    return !g_padPlaysWorld && skill == AT_SKILL_TELEPORT_ALLY && (ChosenFriend() != nullptr || FriendOutOfSight());
 }
 
 // A skill the character lacks the mana or the AG for: once in a while the cast is tried, which asks
@@ -1633,8 +1680,9 @@ Progress CastHotKey(int hotKey)
         return CommandPet(index);
     const auto skill = static_cast<ActionSkillType>(CharacterAttribute->Skill[index]);
     const SkillAim aim = AimOf(skill);
-    // A finger aims Teleport with a long press (the button only selects it); the pad aims it itself.
-    const bool padAims = aim == SkillAim::Pointer && g_padPlaysWorld;
+    // A finger aims Teleport with a long press (the button only selects it); the pad aims it itself, and
+    // so does a finger's Teleport under the pushed joystick or Teleport Ally with a friend chosen.
+    const bool padAims = aim == SkillAim::Pointer && (g_padPlaysWorld || FingerJumps(skill) || FingerSummons(skill));
     // A safe zone refuses every skill (GameLogic::Combat::CanExecuteSkill).
     if ((aim == SkillAim::Pointer && !padAims) || Hero->SafeZone)
         return Progress::Done;
@@ -1645,7 +1693,18 @@ Progress CastHotKey(int hotKey)
         return Progress::Pending;
 
     if (padAims)
-        return skill == AT_SKILL_TELEPORT_ALLY ? PadTeleportAlly(skill) : PadTeleport(skill);
+    {
+        if (skill == AT_SKILL_TELEPORT_ALLY)
+            return PadTeleportAlly(skill);
+        const Progress jump = PadTeleport(skill);
+        // Jumped (or could not): a later press with the joystick at rest only selects again.
+        if (jump == Progress::Done)
+        {
+            g_fingerJumpUntil = {};
+            g_fingerJumpX = g_fingerJumpY = 0.f;
+        }
+        return jump;
+    }
     if (skill == AT_SKILL_NOVA)
         return BeginCharge(hotKey);
 
@@ -1870,6 +1929,8 @@ void Reset()
     g_dropWalkedTo = NoDrop;
     g_standUntil = {};
     g_standAgainAt = {};
+    g_fingerJumpUntil = {};
+    g_fingerJumpX = g_fingerJumpY = 0.f;
     g_steering.active = false;
     g_steering.blocked = false;
     g_hold.Pause();

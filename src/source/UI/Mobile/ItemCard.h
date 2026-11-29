@@ -20,7 +20,8 @@ struct Content
     // Puts it on the potion buttons Q and W.
     std::function<void()> putOnQ;
     std::function<void()> putOnW;
-    // E and R, offered while a pad plays (RT with LB / LT drinks them); a phone shows only Q and W.
+    // E and R: a pad drinks them with RT held and LB / LT; on a phone their buttons show above Q and W
+    // (or beside them) while they hold an item (round 34).
     std::function<void()> putOnE;
     std::function<void()> putOnR;
     // Marks it as junk or takes the mark off (pad and touch, a bag item: UI/Inventory/JunkSale), and its label.
