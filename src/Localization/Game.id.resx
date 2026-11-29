@@ -14572,4 +14572,8 @@
   <data name="UpdateRequiredLine2" xml:space="preserve">
     <value>atau unduh di situs skynet-mu.net</value>
   </data>
+  <!-- Round 34 -->
+  <data name="TouchTalk" xml:space="preserve">
+    <value>Bicara</value>
+  </data>
 </root>

@@ -288,6 +288,13 @@ mu_add_test(
         test_potion_kind.cpp
 )
 
+# Round 34: when the touch Attack button talks to an NPC (UI/HUD/TouchTalk.h).
+mu_add_test(
+    NAME touch_talk_tests
+    SOURCES
+        test_touch_talk.cpp
+)
+
 # The phone hero frame's "+": stat points or master points to spend (UI/Mobile/HeroFrame.h).
 mu_add_test(
     NAME hero_points_alert_tests

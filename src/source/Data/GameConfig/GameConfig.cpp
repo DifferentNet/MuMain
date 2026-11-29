@@ -497,6 +497,23 @@ void GameConfig::SetJunkMarks(const std::wstring& character, const std::wstring&
     WriteString(CfgSections::CfgSectionJunk, character.c_str(), marks);
 }
 
+bool GameConfig::GetTouchSkillUpperPage(const std::wstring& character)
+{
+    return !character.empty() && ReadInt(CfgSections::CfgSectionTouchSkillPage, character.c_str(), 0) == 1;
+}
+
+void GameConfig::SetTouchSkillUpperPage(const std::wstring& character, bool upper)
+{
+    if (character.empty())
+        return;
+    if (!upper)
+    {
+        RemoveObsoleteKey(CfgSections::CfgSectionTouchSkillPage, character.c_str());
+        return;
+    }
+    WriteInt(CfgSections::CfgSectionTouchSkillPage, character.c_str(), 1);
+}
+
 std::vector<std::wstring> GameConfig::ReadStringList(const wchar_t* section, const wchar_t* keyPrefix, int maxCount)
 {
     std::vector<std::wstring> result;

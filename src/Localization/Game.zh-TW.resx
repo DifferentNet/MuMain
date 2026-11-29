@@ -14572,4 +14572,8 @@
   <data name="UpdateRequiredLine2" xml:space="preserve">
     <value>或到 skynet-mu.net 網站下載。</value>
   </data>
+  <!-- Round 34 -->
+  <data name="TouchTalk" xml:space="preserve">
+    <value>對話</value>
+  </data>
 </root>

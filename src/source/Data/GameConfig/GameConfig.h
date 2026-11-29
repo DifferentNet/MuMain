@@ -162,6 +162,12 @@ public:
     std::wstring GetJunkMarks(const std::wstring& character);
     void SetJunkMarks(const std::wstring& character, const std::wstring& marks);
 
+    // Round 34: whether one character's phone skill buttons were last turned to their upper page (hotkeys 6-9 and
+    // 0) with the page button, in [TouchSkillPage] keyed by the character's name (UI/HUD/TouchControls). The set
+    // writes at once; the lower page, the default, removes the line.
+    bool GetTouchSkillUpperPage(const std::wstring& character);
+    void SetTouchSkillUpperPage(const std::wstring& character, bool upper);
+
     // The phone or PC layout and the controls, as config.ini words (UI::Mobile::InterfaceMode).
     const std::wstring& GetInterfaceView() const { return m_interfaceView; }
     void SetInterfaceView(const std::wstring& view) { m_interfaceView = view; }
