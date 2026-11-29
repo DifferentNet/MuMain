@@ -79,6 +79,16 @@ enum StrengthenItem
 
 typedef HarmonyJewelOption HARMONYJEWELOPTION;
 
+// MU Moldova (balance 2026-11-29): an Essence of the Boss (14:164) puts a harmony option of level 15 on an item.
+// The bmd has levels 0-13 only, so level 15 takes its values from GetOptionValue's own table, and it needs no item
+// level (the server's RequiredItemLevel is 0).
+constexpr int HARMONY_ESSENCE_LEVEL = 15;
+
+inline bool IsHarmonyOptionActive(int itemLevel, int optionLevel)
+{
+    return optionLevel == HARMONY_ESSENCE_LEVEL || itemLevel >= optionLevel;
+}
+
 class JewelHarmonyInfo
 {
 public:
@@ -92,6 +102,16 @@ public:
 
 public:
     const bool IsHarmonyJewelOption(int type, int option);
+
+    // The option's value at a level: the bmd's for 0-13, the essence's for 15, 0 for anything else.
+    int GetOptionValue(int type, int option, int level) const;
+    // Whether the option's value is a percentage (the tooltip prints "%").
+    static bool IsPercentOption(int type, int option, int level);
+    // The essence's value of an option, 0 when the essence doesn't give it.
+    static int EssenceValue(int type, int option);
+    // Whether an Essence of the Boss dropped onto the item takes (the server's BossEssenceRules.WhyNot): an excellent
+    // or ancient weapon, staff, armour piece or shield without sockets and without a harmony option.
+    bool TakesBossEssence(const ITEM& item);
 
 private:
     JewelHarmonyInfo();

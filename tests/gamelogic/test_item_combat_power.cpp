@@ -101,6 +101,14 @@ TEST_CASE("armour counts its drop level, level, excellent options, Jewel of Life
     CHECK(GetItemCombatPower(armour) == 1000 + 900 + 350 + 80 + 50);
 }
 
+TEST_CASE("an Essence of the Boss adds 300")
+{
+    CombatPowerItem sword = Gear(0, 0, MainHand, 0, 0);
+    const int without = GetItemCombatPower(sword);
+    sword.BossEssences = 1;
+    CHECK(GetItemCombatPower(sword) == without + 300);
+}
+
 TEST_CASE("pendants and rings count half their drop level")
 {
     CombatPowerItem ring = Gear(13, 21, Ring, 70, 0);

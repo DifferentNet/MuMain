@@ -281,7 +281,7 @@
       "damageMin": 57,
       "damageMax": 68,
       "attackSpeed": 45,
-      "magicPower": 20,
+      "magicPower": 72,
       "attackType": 1,
       "requirements": {
         "strength": 87,
@@ -310,7 +310,7 @@
       "damageMin": 148,
       "damageMax": 171,
       "attackSpeed": 45,
-      "magicPower": 44,
+      "magicPower": 68,
       "attackType": 1,
       "requirements": {
         "strength": 100,
@@ -339,7 +339,7 @@
       "damageMin": 165,
       "damageMax": 185,
       "attackSpeed": 40,
-      "magicPower": 60,
+      "magicPower": 72,
       "attackType": 1,
       "requirements": {
         "strength": 105,
@@ -368,7 +368,7 @@
       "damageMin": 183,
       "damageMax": 203,
       "attackSpeed": 40,
-      "magicPower": 72,
+      "magicPower": 84,
       "attackType": 1,
       "requirements": {
         "strength": 90,
@@ -397,7 +397,7 @@
       "damageMin": 201,
       "damageMax": 237,
       "attackSpeed": 45,
-      "magicPower": 96,
+      "magicPower": 108,
       "attackType": 1,
       "requirements": {
         "strength": 75,
@@ -426,7 +426,7 @@
       "damageMin": 193,
       "damageMax": 227,
       "attackSpeed": 40,
-      "magicPower": 88,
+      "magicPower": 100,
       "requirements": {
         "level": 380,
         "strength": 80,
@@ -455,7 +455,7 @@
       "damageMin": 210,
       "damageMax": 236,
       "attackSpeed": 40,
-      "magicPower": 96,
+      "magicPower": 120,
       "requirements": {
         "strength": 108,
         "dexterity": 22

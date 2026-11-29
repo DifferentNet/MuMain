@@ -78,6 +78,9 @@ namespace mu::ui::window
         bool IsPointerOnOtherWindow(const CObject* pUIObj) const;
         // Whether the pointer lies on a shown window drawn under pUIObj (the box the workspace places).
         bool IsPointerOnWindowUnder(CObject* pUIObj) const;
+        // Whether a window point lies on any shown window's placed box: also where its panel takes no
+        // pointer events but its own code still holds the pointer (an event's timer, the bag's grid).
+        bool IsPointOnWindow(float x, float y) const;
 
         bool IsInterfaceVisible(DWORD dwKey);
         bool IsInterfaceEnabled(DWORD dwKey);

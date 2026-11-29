@@ -35,6 +35,9 @@ struct CombatPowerItem
     bool IsStaffOrBook = false;
     // No durability left: the server counts nothing for it until it is repaired.
     bool IsBroken = false;
+    // MU Moldova (balance 2026-11-29): harmony options of level 15, from the Essence of the Boss (the server's
+    // CombatPower.ItemPoints, BossEssenceRules.CombatPowerOf).
+    int BossEssences = 0;
 
     bool IsEmpty() const { return Group < 0; }
 };

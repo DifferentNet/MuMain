@@ -3031,6 +3031,10 @@ enum
     // MU Moldova: Season 6's unused Jewel of Elevation model, the battle pass's Jewel of Fate (a +10…+15 upgrade and
     // the Jewel of Ancient's recipes at 100 %, MixMgr).
     ITEM_JEWEL_OF_FATE = ITEM_POTION + 161,
+    // MU Moldova (balance 2026-11-29): the Essence of the Boss (Season 6's hydra_jewel model), dropped onto an
+    // excellent or ancient weapon, staff, armour piece or shield puts a harmony option of level 15 on it
+    // (UIJewelHarmony, the server's BossEssence.cs).
+    ITEM_BOSS_ESSENCE = ITEM_POTION + 164,
     // MU Moldova: higher tiers of the medals (copies of Box of Luck +5, +6, +2, +3 in blue and crimson); thrown on
     // the ground they open like the Box of Luck. See GameLogic::Items::IsTieredMedalType.
     ITEM_SILVER_MEDAL_II = ITEM_POTION + 170,

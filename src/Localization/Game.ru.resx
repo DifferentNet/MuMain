@@ -13824,6 +13824,38 @@
     <value>Box of Kundun +5 так не получить.</value>
     <comment>legacy_id=3930</comment>
   </data>
+  <!-- MU Moldova (balance 2026-11-29): the excellent reroll (Chaos Goblin recipe 62, mix.bmd) and the Essence of the Boss (14:164) -->
+  <data name="ExcellentRerollMix" xml:space="preserve">
+    <value>Перекат экселент опции</value>
+    <comment>legacy_id=3931</comment>
+  </data>
+  <data name="ExcellentRerollDesc1" xml:space="preserve">
+    <value>Экселент вещь + Jewel of Chaos.</value>
+    <comment>legacy_id=3932</comment>
+  </data>
+  <data name="ExcellentRerollDesc2" xml:space="preserve">
+    <value>100 пыли и 10 000 000 зен, 100 %.</value>
+    <comment>legacy_id=3933</comment>
+  </data>
+  <data name="ExcellentRerollDesc3" xml:space="preserve">
+    <value>Одна опция меняется на недостающую.</value>
+    <comment>legacy_id=3934</comment>
+  </data>
+  <data name="BossEssenceOption" xml:space="preserve">
+    <value>Эссенция: %ls +%d</value>
+  </data>
+  <data name="BossEssenceOptionPercent" xml:space="preserve">
+    <value>Эссенция: %ls +%d%%</value>
+  </data>
+  <data name="BossEssenceDesc" xml:space="preserve">
+    <value>Положите на экселент или ancient</value>
+  </data>
+  <data name="BossEssenceDescTarget" xml:space="preserve">
+    <value>оружие, посох, доспех или щит.</value>
+  </data>
+  <data name="BossEssenceDescOnce" xml:space="preserve">
+    <value>Случайная опция, одна на вещь, без сокетов.</value>
+  </data>
   <!-- MU Moldova: a line of the Chaos Goblin menu's regular mix button: the Box of Kundun upgrades (recipes 59-61) -->
   <data name="KundunBoxUpgradeMenuLine" xml:space="preserve">
     <value>Box of Kundun +1, +2, +3: на плюс выше</value>
@@ -17737,5 +17769,9 @@
   <!-- Round 34 -->
   <data name="TouchTalk" xml:space="preserve">
     <value>Диалог</value>
+  </data>
+  <!-- Round 34 -->
+  <data name="CharInfoGrandButton" xml:space="preserve">
+    <value>Гранд</value>
   </data>
 </root>

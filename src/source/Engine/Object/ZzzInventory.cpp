@@ -1951,7 +1951,8 @@ GameLogic::Items::Rarity::Facts DescribeForRarity(const ITEM* ip)
                          type == ITEM_FEATHER_OF_CONDOR || type == ITEM_POTION + 100 ||
                          (type >= ITEM_POTION + 141 && type <= ITEM_POTION + 144) ||
                          GameLogic::Items::IsLuckyItemTicket(ip) || type == ITEM_JEWEL_OF_ANCIENT ||
-                         type == ITEM_JEWEL_OF_FATE || type == ITEM_JEWEL_OF_LIFE || type == ITEM_JEWEL_OF_CREATION;
+                         type == ITEM_JEWEL_OF_FATE || type == ITEM_JEWEL_OF_LIFE || type == ITEM_JEWEL_OF_CREATION ||
+                         type == ITEM_BOSS_ESSENCE;
     facts.divine = GameLogic::Items::IsDivineArchangelWeapon(ip);
     facts.eventPart = GameLogic::Items::IsDevilSquareItem(ip) || GameLogic::Items::IsBloodCastleTicketPart(ip);
     facts.ancient = ip->AncientDiscriminator > 0;
@@ -3889,7 +3890,7 @@ static void RenderItemInfo(const UI::Scaling::Transform& screen, int sx, int sy,
     {
         int minindex = 0, maxindex = 0, magicalindex = 0;
 
-        if (Level >= ip->Jewel_Of_Harmony_OptionLevel)
+        if (IsHarmonyOptionActive(Level, ip->Jewel_Of_Harmony_OptionLevel))
         {
             StrengthenCapability SC;
             g_pUIJewelHarmonyinfo->GetStrengthenCapability(&SC, ip, 1);
@@ -3974,7 +3975,7 @@ static void RenderItemInfo(const UI::Scaling::Transform& screen, int sx, int sy,
     {
         int maxdefense = 0;
 
-        if (Level >= ip->Jewel_Of_Harmony_OptionLevel)
+        if (IsHarmonyOptionActive(Level, ip->Jewel_Of_Harmony_OptionLevel))
         {
             StrengthenCapability SC;
             g_pUIJewelHarmonyinfo->GetStrengthenCapability(&SC, ip, 2);
@@ -4277,6 +4278,16 @@ static void RenderItemInfo(const UI::Scaling::Transform& screen, int sx, int sy,
         mu_swprintf(TextList[TextNum], I18N::Game::JewelOfFateDescMix);
         TextListColor[TextNum] = TEXT_COLOR_WHITE; TextBold[TextNum] = false; TextNum++;
         mu_swprintf(TextList[TextNum], I18N::Game::JewelOfFateDescAncient);
+        TextListColor[TextNum] = TEXT_COLOR_WHITE; TextBold[TextNum] = false; TextNum++;
+    }
+    else if (ip->Type == ITEM_BOSS_ESSENCE)
+    {
+        // MU Moldova (balance 2026-11-29): a harmony option of level 15 from the bosses (UIJewelHarmony).
+        mu_swprintf(TextList[TextNum], I18N::Game::BossEssenceDesc);
+        TextListColor[TextNum] = TEXT_COLOR_WHITE; TextBold[TextNum] = false; TextNum++;
+        mu_swprintf(TextList[TextNum], I18N::Game::BossEssenceDescTarget);
+        TextListColor[TextNum] = TEXT_COLOR_WHITE; TextBold[TextNum] = false; TextNum++;
+        mu_swprintf(TextList[TextNum], I18N::Game::BossEssenceDescOnce);
         TextListColor[TextNum] = TEXT_COLOR_WHITE; TextBold[TextNum] = false; TextNum++;
     }
     else if (GameLogic::Items::IsSecondTierWingExceptCape(ip)) //날개
@@ -4809,7 +4820,7 @@ static void RenderItemInfo(const UI::Scaling::Transform& screen, int sx, int sy,
     if (GameLogic::Items::IsLuckyItemType(ip->Type))
         bRequireStat = false;
 
-    if (Level >= ip->Jewel_Of_Harmony_OptionLevel)
+    if (IsHarmonyOptionActive(Level, ip->Jewel_Of_Harmony_OptionLevel))
     {
         StrengthenCapability SC;
         g_pUIJewelHarmonyinfo->GetStrengthenCapability(&SC, ip, 0);
@@ -5077,16 +5088,25 @@ static void RenderItemInfo(const UI::Scaling::Transform& screen, int sx, int sy,
 
                     HARMONYJEWELOPTION harmonyjewel = g_pUIJewelHarmonyinfo->GetHarmonyJewelOptionInfo(type, ip->Jewel_Of_Harmony_Option);
 
-                    if (type == SI_Defense && ip->Jewel_Of_Harmony_Option == 7)
+                    // MU Moldova: level 15 is an Essence of the Boss (UIJewelHarmony's own values, always active).
+                    const int harmonyLevel = ip->Jewel_Of_Harmony_OptionLevel;
+                    const int harmonyValue = g_pUIJewelHarmonyinfo->GetOptionValue(type, ip->Jewel_Of_Harmony_Option, harmonyLevel);
+                    const bool harmonyPercent = JewelHarmonyInfo::IsPercentOption(type, ip->Jewel_Of_Harmony_Option, harmonyLevel);
+                    if (harmonyLevel == HARMONY_ESSENCE_LEVEL)
                     {
-                        mu_swprintf(TextList[TextNum], L"%ls +%d%%", harmonyjewel.Name, harmonyjewel.HarmonyJewelLevel[ip->Jewel_Of_Harmony_OptionLevel]);
+                        mu_swprintf(TextList[TextNum], harmonyPercent ? I18N::Game::BossEssenceOptionPercent : I18N::Game::BossEssenceOption,
+                            harmonyjewel.Name, harmonyValue);
+                    }
+                    else if (harmonyPercent)
+                    {
+                        mu_swprintf(TextList[TextNum], L"%ls +%d%%", harmonyjewel.Name, harmonyValue);
                     }
                     else
                     {
-                        mu_swprintf(TextList[TextNum], L"%ls +%d", harmonyjewel.Name, harmonyjewel.HarmonyJewelLevel[ip->Jewel_Of_Harmony_OptionLevel]);
+                        mu_swprintf(TextList[TextNum], L"%ls +%d", harmonyjewel.Name, harmonyValue);
                     }
 
-                    if (Level >= ip->Jewel_Of_Harmony_OptionLevel) TextListColor[TextNum] = TEXT_COLOR_YELLOW;
+                    if (IsHarmonyOptionActive(Level, ip->Jewel_Of_Harmony_OptionLevel)) TextListColor[TextNum] = TEXT_COLOR_YELLOW;
                     else TextListColor[TextNum] = TEXT_COLOR_GRAY;
 
                     TextBold[TextNum] = true; TextNum++;

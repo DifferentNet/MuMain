@@ -8,6 +8,7 @@
 #include "GameLogic/Items/CSItemOption.h"
 #include "GameLogic/Character/AdvancedStats.h"
 #include "GameLogic/Character/GrandResetCount.h"
+#include "GameLogic/Character/GrandStatsWindowLink.h"
 #include "Audio/DSPlaySound.h"
 #include "Engine/Object/ZzzCharacter.h"
 #include "Engine/Object/ZzzInterface.h"
@@ -161,6 +162,7 @@ void mu::ui::window::CCharacterInfoWindow::BindRmlModel(Rml::DataModelConstructo
     c.Bind("can_level_up", &model.canLevelUp);
     c.Bind("show_charisma", &model.showCharisma);
     c.Bind("pet_enabled", &model.petEnabled);
+    c.Bind("grand_enabled", &model.grandEnabled);
 
     c.Bind("name_text", &model.nameText);
     c.Bind("pk_level", &model.pkLevel);
@@ -215,6 +217,8 @@ void mu::ui::window::CCharacterInfoWindow::BindRmlModel(Rml::DataModelConstructo
     c.Bind("masterlevel_tooltip", &model.masterLevelTooltip);
     c.Bind("advstats_tooltip", &model.advancedStatsTooltip);
     c.Bind("titles_tooltip", &model.titlesTooltip);
+    c.Bind("grand_label", &model.grandLabel);
+    c.Bind("grand_tooltip", &model.grandTooltip);
     c.Bind("stat_button_tooltip", &model.statButtonTooltip);
     c.Bind("stat_button_tooltip_shown", &model.statButtonTooltipShown);
 
@@ -243,6 +247,8 @@ void mu::ui::window::CCharacterInfoWindow::BindRmlModel(Rml::DataModelConstructo
         [this](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList&) { RmlClickAdvancedStats(); });
     c.BindEventCallback("chainfo_click_titles",
         [this](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList&) { RmlClickTitles(); });
+    c.BindEventCallback("chainfo_click_grand",
+        [this](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList&) { RmlClickGrand(); });
     model.strLabel = StringUtils::WideToNarrow(I18N::Game::STR);
     model.agiLabel = StringUtils::WideToNarrow(I18N::Game::AGI);
     model.vitLabel = StringUtils::WideToNarrow(I18N::Game::STA);
@@ -255,6 +261,8 @@ void mu::ui::window::CCharacterInfoWindow::BindRmlModel(Rml::DataModelConstructo
     model.masterLevelTooltip = StringUtils::WideToNarrow(I18N::Game::MasterSkillTreeA);
     model.advancedStatsTooltip = StringUtils::WideToNarrow(I18N::Game::AdvStatsTooltip);
     model.titlesTooltip = StringUtils::WideToNarrow(I18N::Game::TitlesTooltip);
+    model.grandLabel = StringUtils::WideToNarrow(I18N::Game::CharInfoGrandButton);
+    model.grandTooltip = StringUtils::WideToNarrow(I18N::Game::GrandShopTitle);
     model.statButtonTooltip = StringUtils::WideToNarrow(I18N::Game::StatButtonTooltip);
     model.advancedAttackTitle = StringUtils::WideToNarrow(I18N::Game::AdvStatsAttack);
     model.advancedDefenseTitle = StringUtils::WideToNarrow(I18N::Game::AdvStatsDefense);
@@ -455,6 +463,12 @@ void mu::ui::window::CCharacterInfoWindow::RmlClickTitles()
     g_pNewUISystem->Toggle(mu::ui::window::INTERFACE_TITLES);
 }
 
+void mu::ui::window::CCharacterInfoWindow::RmlClickGrand()
+{
+    PlayBuffer(SOUND_CLICK01);
+    GameLogic::GrandStatsWindow::OpenShop();
+}
+
 void mu::ui::window::CCharacterInfoWindow::RmlClickMasterLevel()
 {
     // MU Moldova has no master levels or master skill tree: the server caps the master level at 0
@@ -559,6 +573,8 @@ void mu::ui::window::CCharacterInfoWindow::SyncRmlModel()
     SyncField(m_RmlView.Binder(), &CharacterInfoRmlModel::showCharisma, "show_charisma",
               gCharacterManager.GetBaseClass(Hero->Class) == CLASS_DARK_LORD);
     SyncField(m_RmlView.Binder(), &CharacterInfoRmlModel::petEnabled, "pet_enabled", CPetInfoWindow::IsAvailable());
+    SyncField(m_RmlView.Binder(), &CharacterInfoRmlModel::grandEnabled, "grand_enabled",
+              GameLogic::GrandResetCount::Own() > 0);
 
     SyncSubjectOpacity();
     if (StatInputsChanged())
@@ -971,7 +987,7 @@ void mu::ui::window::CCharacterInfoWindow::BuildAttributeLines()
 
     int rlevel = pWeaponRight->Level;
 
-    if (rlevel >= pWeaponRight->Jewel_Of_Harmony_OptionLevel)
+    if (IsHarmonyOptionActive(rlevel, pWeaponRight->Jewel_Of_Harmony_OptionLevel))
     {
         g_pUIJewelHarmonyinfo->GetStrengthenCapability(&SC_r, pWeaponRight, 1);
 
@@ -985,7 +1001,7 @@ void mu::ui::window::CCharacterInfoWindow::BuildAttributeLines()
 
     int llevel = pWeaponLeft->Level;
 
-    if (llevel >= pWeaponLeft->Jewel_Of_Harmony_OptionLevel)
+    if (IsHarmonyOptionActive(llevel, pWeaponLeft->Jewel_Of_Harmony_OptionLevel))
     {
         g_pUIJewelHarmonyinfo->GetStrengthenCapability(&SC_l, pWeaponLeft, 1);
 
@@ -1003,14 +1019,14 @@ void mu::ui::window::CCharacterInfoWindow::BuildAttributeLines()
 
     int iRightLevel = pWeaponRight->Level;
 
-    if (iRightLevel >= pWeaponRight->Jewel_Of_Harmony_OptionLevel)
+    if (IsHarmonyOptionActive(iRightLevel, pWeaponRight->Jewel_Of_Harmony_OptionLevel))
     {
         g_pUIJewelHarmonyinfo->GetStrengthenCapability(&rightinfo, pWeaponRight, 1);
     }
 
     int iLeftLevel = pWeaponLeft->Level;
 
-    if (iLeftLevel >= pWeaponLeft->Jewel_Of_Harmony_OptionLevel)
+    if (IsHarmonyOptionActive(iLeftLevel, pWeaponLeft->Jewel_Of_Harmony_OptionLevel))
     {
         g_pUIJewelHarmonyinfo->GetStrengthenCapability(&leftinfo, pWeaponLeft, 1);
     }
@@ -1032,7 +1048,7 @@ void mu::ui::window::CCharacterInfoWindow::BuildAttributeLines()
 
         int eqlevel = pItem->Level;
 
-        if (eqlevel >= pItem->Jewel_Of_Harmony_OptionLevel)
+        if (IsHarmonyOptionActive(eqlevel, pItem->Jewel_Of_Harmony_OptionLevel))
         {
             g_pUIJewelHarmonyinfo->GetStrengthenCapability(&defenseinfo, pItem, 2);
         }
@@ -1282,7 +1298,7 @@ void mu::ui::window::CCharacterInfoWindow::BuildAttributeLines()
     for (int j = 0; j < MAX_EQUIPMENT; ++j)
     {
         int TempLevel = CharacterMachine->Equipment[j].Level;
-        if (TempLevel >= CharacterMachine->Equipment[j].Jewel_Of_Harmony_OptionLevel)
+        if (IsHarmonyOptionActive(TempLevel, CharacterMachine->Equipment[j].Jewel_Of_Harmony_OptionLevel))
         {
             StrengthenCapability SC;
 
@@ -1553,7 +1569,7 @@ void mu::ui::window::CCharacterInfoWindow::BuildAttributeLines()
         {
             int TempLevel = CharacterMachine->Equipment[j].Level;
 
-            if (TempLevel >= CharacterMachine->Equipment[j].Jewel_Of_Harmony_OptionLevel)
+            if (IsHarmonyOptionActive(TempLevel, CharacterMachine->Equipment[j].Jewel_Of_Harmony_OptionLevel))
             {
                 StrengthenCapability SC;
                 g_pUIJewelHarmonyinfo->GetStrengthenCapability(&SC, &CharacterMachine->Equipment[j], 1);

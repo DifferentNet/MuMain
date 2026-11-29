@@ -5,6 +5,8 @@
 #include "UIJewelHarmony.h"
 #include "Core/Utilities/Log/MuLogger.h"
 #include "Core/Utilities/StringUtils.h"
+#include "GameLogic/Items/ItemCategories.h"
+#include "Network/Server/SocketSystem.h"
 
 JewelHarmonyInfo* JewelHarmonyInfo::MakeInfo()
 {
@@ -141,6 +143,74 @@ const bool JewelHarmonyInfo::IsHarmonyJewelOption(int type, int option)
     return isSuccess;
 }
 
+int JewelHarmonyInfo::EssenceValue(int type, int option)
+{
+    // Weapon (physical), staff (wizardry), armour and shield (defense): balance 2026-11-29, the server's
+    // BossEssenceRules. Percentages are whole percents.
+    switch (type)
+    {
+    case SI_Weapon:
+        switch (option)
+        {
+        case 7: return 2500; // skill damage
+        case 6: return 3000; // critical damage
+        case 9: return 8;    // SD decrease of the target, %
+        case 8: return 1500; // attack rate (PvP)
+        }
+        break;
+    case SI_Staff:
+        switch (option)
+        {
+        case 4: return 2500; // skill damage
+        case 5: return 3000; // critical damage
+        case 6: return 8;    // SD decrease of the target, %
+        case 7: return 1500; // attack rate (PvP)
+        }
+        break;
+    case SI_Defense:
+        switch (option)
+        {
+        case 7: return 2;    // damage decrease, %
+        case 3: return 1500; // maximum life
+        case 8: return 5;    // SD rate, %
+        case 6: return 1500; // defense rate (PvP)
+        }
+        break;
+    default:
+        break;
+    }
+    return 0;
+}
+
+bool JewelHarmonyInfo::IsPercentOption(int type, int option, int level)
+{
+    if (type == SI_Defense && option == 7)
+        return true;
+    if (level != HARMONY_ESSENCE_LEVEL)
+        return false;
+    return (type == SI_Weapon && option == 9) || (type == SI_Staff && option == 6) || (type == SI_Defense && option == 8);
+}
+
+int JewelHarmonyInfo::GetOptionValue(int type, int option, int level) const
+{
+    if (type < 0 || type >= MAXHARMONYJEWELOPTIONTYPE || option < 1 || option > MAXHARMONYJEWELOPTIONINDEX)
+        return 0;
+    if (level == HARMONY_ESSENCE_LEVEL)
+        return EssenceValue(type, option);
+    if (level < 0 || level >= 14)
+        return 0;
+    return m_OptionData[type][option - 1].HarmonyJewelLevel[level];
+}
+
+bool JewelHarmonyInfo::TakesBossEssence(const ITEM& item)
+{
+    if (GetItemType(static_cast<int>(item.Type)) == SI_None || GameLogic::Items::IsAmmunitionType(item.Type))
+        return false;
+    if (item.ExcellentFlags == 0 && item.AncientDiscriminator == 0)
+        return false;
+    return !g_SocketItemMgr.IsSocketItem(&item) && item.Jewel_Of_Harmony_Option == 0;
+}
+
 void JewelHarmonyInfo::GetStrengthenCapability(StrengthenCapability* pitemSC, const ITEM* pitem, const int index)
 {
     if (pitem->Jewel_Of_Harmony_Option != 0)
@@ -162,12 +232,12 @@ void JewelHarmonyInfo::GetStrengthenCapability(StrengthenCapability* pitemSC, co
                         if (pitem->Jewel_Of_Harmony_Option == 3)
                         {
                             pitemSC->SI_NB.SI_force =
-                                harmonyjewel.HarmonyJewelLevel[pitem->Jewel_Of_Harmony_OptionLevel];
+                                GetOptionValue(type, pitem->Jewel_Of_Harmony_Option, pitem->Jewel_Of_Harmony_OptionLevel);
                         }
                         else if (pitem->Jewel_Of_Harmony_Option == 4)
                         {
                             pitemSC->SI_NB.SI_activity =
-                                harmonyjewel.HarmonyJewelLevel[pitem->Jewel_Of_Harmony_OptionLevel];
+                                GetOptionValue(type, pitem->Jewel_Of_Harmony_Option, pitem->Jewel_Of_Harmony_OptionLevel);
                         }
                     }
                     else if (type == SI_Staff)
@@ -177,12 +247,12 @@ void JewelHarmonyInfo::GetStrengthenCapability(StrengthenCapability* pitemSC, co
                         if (pitem->Jewel_Of_Harmony_Option == 2)
                         {
                             pitemSC->SI_NB.SI_force =
-                                harmonyjewel.HarmonyJewelLevel[pitem->Jewel_Of_Harmony_OptionLevel];
+                                GetOptionValue(type, pitem->Jewel_Of_Harmony_Option, pitem->Jewel_Of_Harmony_OptionLevel);
                         }
                         else if (pitem->Jewel_Of_Harmony_Option == 3)
                         {
                             pitemSC->SI_NB.SI_activity =
-                                harmonyjewel.HarmonyJewelLevel[pitem->Jewel_Of_Harmony_OptionLevel];
+                                GetOptionValue(type, pitem->Jewel_Of_Harmony_Option, pitem->Jewel_Of_Harmony_OptionLevel);
                         }
                     }
                 }
@@ -195,29 +265,29 @@ void JewelHarmonyInfo::GetStrengthenCapability(StrengthenCapability* pitemSC, co
                         if (pitem->Jewel_Of_Harmony_Option == 1)
                         {
                             pitemSC->SI_SP.SI_minattackpower =
-                                harmonyjewel.HarmonyJewelLevel[pitem->Jewel_Of_Harmony_OptionLevel];
+                                GetOptionValue(type, pitem->Jewel_Of_Harmony_Option, pitem->Jewel_Of_Harmony_OptionLevel);
                         }
                         else if (pitem->Jewel_Of_Harmony_Option == 2)
                         {
                             pitemSC->SI_SP.SI_maxattackpower =
-                                harmonyjewel.HarmonyJewelLevel[pitem->Jewel_Of_Harmony_OptionLevel];
+                                GetOptionValue(type, pitem->Jewel_Of_Harmony_Option, pitem->Jewel_Of_Harmony_OptionLevel);
                         }
                         else if (pitem->Jewel_Of_Harmony_Option == 5)
                         {
                             pitemSC->SI_SP.SI_minattackpower =
-                                harmonyjewel.HarmonyJewelLevel[pitem->Jewel_Of_Harmony_OptionLevel];
+                                GetOptionValue(type, pitem->Jewel_Of_Harmony_Option, pitem->Jewel_Of_Harmony_OptionLevel);
                             pitemSC->SI_SP.SI_maxattackpower =
-                                harmonyjewel.HarmonyJewelLevel[pitem->Jewel_Of_Harmony_OptionLevel];
+                                GetOptionValue(type, pitem->Jewel_Of_Harmony_Option, pitem->Jewel_Of_Harmony_OptionLevel);
                         }
                         else if (pitem->Jewel_Of_Harmony_Option == 7)
                         {
                             pitemSC->SI_SP.SI_skillattackpower =
-                                harmonyjewel.HarmonyJewelLevel[pitem->Jewel_Of_Harmony_OptionLevel];
+                                GetOptionValue(type, pitem->Jewel_Of_Harmony_Option, pitem->Jewel_Of_Harmony_OptionLevel);
                         }
                         else if (pitem->Jewel_Of_Harmony_Option == 8)
                         {
                             pitemSC->SI_SP.SI_attackpowerRate =
-                                harmonyjewel.HarmonyJewelLevel[pitem->Jewel_Of_Harmony_OptionLevel];
+                                GetOptionValue(type, pitem->Jewel_Of_Harmony_Option, pitem->Jewel_Of_Harmony_OptionLevel);
                         }
                     }
                     else if (type == SI_Staff)
@@ -227,17 +297,17 @@ void JewelHarmonyInfo::GetStrengthenCapability(StrengthenCapability* pitemSC, co
                         if (pitem->Jewel_Of_Harmony_Option == 1)
                         {
                             pitemSC->SI_SP.SI_magicalpower =
-                                harmonyjewel.HarmonyJewelLevel[pitem->Jewel_Of_Harmony_OptionLevel];
+                                GetOptionValue(type, pitem->Jewel_Of_Harmony_Option, pitem->Jewel_Of_Harmony_OptionLevel);
                         }
                         else if (pitem->Jewel_Of_Harmony_Option == 4)
                         {
                             pitemSC->SI_SP.SI_skillattackpower =
-                                harmonyjewel.HarmonyJewelLevel[pitem->Jewel_Of_Harmony_OptionLevel];
+                                GetOptionValue(type, pitem->Jewel_Of_Harmony_Option, pitem->Jewel_Of_Harmony_OptionLevel);
                         }
                         else if (pitem->Jewel_Of_Harmony_Option == 7)
                         {
                             pitemSC->SI_SP.SI_attackpowerRate =
-                                harmonyjewel.HarmonyJewelLevel[pitem->Jewel_Of_Harmony_OptionLevel];
+                                GetOptionValue(type, pitem->Jewel_Of_Harmony_Option, pitem->Jewel_Of_Harmony_OptionLevel);
                         }
                     }
                 }
@@ -251,20 +321,20 @@ void JewelHarmonyInfo::GetStrengthenCapability(StrengthenCapability* pitemSC, co
                         if (pitem->Jewel_Of_Harmony_Option == 1)
                         {
                             pitemSC->SI_SD.SI_defense =
-                                harmonyjewel.HarmonyJewelLevel[pitem->Jewel_Of_Harmony_OptionLevel];
+                                GetOptionValue(type, pitem->Jewel_Of_Harmony_Option, pitem->Jewel_Of_Harmony_OptionLevel);
                         }
                         else if (pitem->Jewel_Of_Harmony_Option == 2)
                         {
-                            pitemSC->SI_SD.SI_AG = harmonyjewel.HarmonyJewelLevel[pitem->Jewel_Of_Harmony_OptionLevel];
+                            pitemSC->SI_SD.SI_AG = GetOptionValue(type, pitem->Jewel_Of_Harmony_Option, pitem->Jewel_Of_Harmony_OptionLevel);
                         }
                         else if (pitem->Jewel_Of_Harmony_Option == 3)
                         {
-                            pitemSC->SI_SD.SI_HP = harmonyjewel.HarmonyJewelLevel[pitem->Jewel_Of_Harmony_OptionLevel];
+                            pitemSC->SI_SD.SI_HP = GetOptionValue(type, pitem->Jewel_Of_Harmony_Option, pitem->Jewel_Of_Harmony_OptionLevel);
                         }
                         else if (pitem->Jewel_Of_Harmony_Option == 6)
                         {
                             pitemSC->SI_SD.SI_defenseRate =
-                                harmonyjewel.HarmonyJewelLevel[pitem->Jewel_Of_Harmony_OptionLevel];
+                                GetOptionValue(type, pitem->Jewel_Of_Harmony_Option, pitem->Jewel_Of_Harmony_OptionLevel);
                         }
                     }
                 }

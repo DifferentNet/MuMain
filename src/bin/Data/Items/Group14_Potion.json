@@ -2377,6 +2377,21 @@
       "repairable": false
     },
     {
+      "number": 164,
+      "name": {
+        "en": "Essence of the Boss",
+        "de": "Essence of the Boss",
+        "es": "Esencia del Jefe",
+        "pt": "Essência do Chefe",
+        "ru": "Эссенция босса"
+      },
+      "tags": ["jewel", "valuable"],
+      "width": 1,
+      "height": 1,
+      "sellable": false,
+      "repairable": false
+    },
+    {
       "number": 169,
       "name": {
         "en": "RageFighter Character Card",
