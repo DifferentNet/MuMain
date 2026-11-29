@@ -14545,7 +14545,7 @@
     <value>Bound to the account: goes into the vault, can't be traded or sold</value>
   </data>
   <data name="SeasonItemBound" xml:space="preserve">
-    <value>Bound to the character: can't be traded, stored or sold</value>
+    <value>Bound to the account: goes into the vault, can't be traded, dropped or sold</value>
   </data>
   <data name="SeasonFenrirLife" xml:space="preserve">
     <value>Increase Life +%d</value>

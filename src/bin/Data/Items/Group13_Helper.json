@@ -3077,7 +3077,7 @@
       "height": 1,
       "durability": 1,
       "tradable": false,
-      "storable": false,
+      "droppable": false,
       "sellable": false,
       "personalShopSellable": false,
       "repairable": false,

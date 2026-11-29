@@ -14122,7 +14122,7 @@
     <value>Привязан к аккаунту: можно положить в хранилище, нельзя передать или продать</value>
   </data>
   <data name="SeasonItemBound" xml:space="preserve">
-    <value>Привязан к персонажу: нельзя передать, сложить в хранилище или продать</value>
+    <value>Привязан к аккаунту: можно положить в хранилище, нельзя передать, выбросить или продать</value>
   </data>
   <data name="SeasonFenrirLife" xml:space="preserve">
     <value>Увеличение жизни +%d</value>
