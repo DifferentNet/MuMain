@@ -175,6 +175,8 @@ std::wstring DailyQuestText(const Quest& quest)
                                                            : I18N::Game::BattlePassQuestTierEnter;
     if (kind == L"goblin")
         return target > 1 ? Format(I18N::Game::BattlePassQuestGoblins, target) : I18N::Game::BattlePassQuestGoblin;
+    if (kind == L"lair" && target == 1)
+        return I18N::Game::BattlePassQuestLair;
     return quest.Text;
 }
 
@@ -210,6 +212,10 @@ std::wstring QuestText(const Quest& quest)
         return Format(I18N::Game::BattlePassQuestCraft, target);
     if (id == L"w-goblin")
         return Format(I18N::Game::BattlePassQuestGoblins, target);
+    if (id.starts_with(L"s-lair") && id.size() > 6)
+        return Format(I18N::Game::BattlePassQuestLairTier, static_cast<int>(std::wcstol(id.c_str() + 6, nullptr, 10)));
+    if (id.starts_with(L"s-grand"))
+        return I18N::Game::BattlePassQuestGrandReset;
     if (id.starts_with(L"s-tier") && id.size() > 6)
         return Format(I18N::Game::BattlePassQuestTier, static_cast<int>(std::wcstol(id.c_str() + 6, nullptr, 10)));
     if (id == L"s-cc")

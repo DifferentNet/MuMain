@@ -13368,7 +13368,7 @@
     <value>Сделать ресетов: %d</value>
   </data>
   <data name="BattlePassQuestEvents" xml:space="preserve">
-    <value>Сходить на ивенты (Blood Castle, Devil Square, Chaos Castle, PvP-ивент, разлом, мировой босс или рейтинговая дуэль): %d</value>
+    <value>Сходить на ивенты (Blood Castle, Devil Square, Chaos Castle, PvP-ивент, разлом, мировой босс, рейтинговая дуэль или Логово Кундуна): %d</value>
   </data>
   <data name="BattlePassQuestMap" xml:space="preserve">
     <value>Убить монстров: %d, карта %ls</value>
@@ -13398,7 +13398,7 @@
     <value>Найти Suspicious Scrap of Paper: %d</value>
   </data>
   <data name="BattlePassQuestBosses" xml:space="preserve">
-    <value>Убить боссов Kalima, White Wizard, Nightmare или Тир-карт: %d</value>
+    <value>Убить боссов Kalima, White Wizard, Nightmare, Selupan, Medusa, Balgass, мирового босса или Тир-карт: %d</value>
   </data>
   <data name="BattlePassQuestBigEvent" xml:space="preserve">
     <value>Поучаствовать в Nightmare, Kanturu, Crywolf или Castle Siege</value>
@@ -13408,6 +13408,15 @@
   </data>
   <data name="BattlePassQuestCraft" xml:space="preserve">
     <value>Скрафтить крылья, хаос-оружие, Fenrir или любую вещь +14: %d</value>
+  </data>
+  <data name="BattlePassQuestLair" xml:space="preserve">
+    <value>Пройти Логово Кундуна</value>
+  </data>
+  <data name="BattlePassQuestLairTier" xml:space="preserve">
+    <value>Пройти Логово Кундуна, тир %d</value>
+  </data>
+  <data name="BattlePassQuestGrandReset" xml:space="preserve">
+    <value>Сделать Гранд-ресет</value>
   </data>
   <data name="BattlePassQuestTier" xml:space="preserve">
     <value>Пройти Тир %d</value>
@@ -13434,7 +13443,7 @@
     <value>Играть дней за сезон: %d</value>
   </data>
   <data name="BattlePassQuestEventOne" xml:space="preserve">
-    <value>Сходить на ивент: Blood Castle, Devil Square, Chaos Castle, PvP-ивент, разлом, мировой босс или рейтинговая дуэль</value>
+    <value>Сходить на ивент: Blood Castle, Devil Square, Chaos Castle, PvP-ивент, разлом, мировой босс, рейтинговая дуэль или Логово Кундуна</value>
   </data>
   <data name="BattlePassQuestMixOne" xml:space="preserve">
     <value>Сделать удачный микс в Chaos Machine</value>
