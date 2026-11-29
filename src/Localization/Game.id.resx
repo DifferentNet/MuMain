@@ -14573,6 +14573,10 @@
     <value>atau unduh di situs skynet-mu.net</value>
   </data>
   <!-- Round 34 -->
+  <data name="TouchTalk" xml:space="preserve">
+    <value>Bicara</value>
+  </data>
+  <!-- Round 34 -->
   <data name="CharInfoGrandButton" xml:space="preserve">
     <value>Grand</value>
   </data>

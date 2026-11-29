@@ -17763,6 +17763,10 @@
     <value>Increase max. AG +%d%%</value>
   </data>
   <!-- Round 34 -->
+  <data name="TouchTalk" xml:space="preserve">
+    <value>Talk</value>
+  </data>
+  <!-- Round 34 -->
   <data name="CharInfoGrandButton" xml:space="preserve">
     <value>Grand</value>
     <comment>Character window on phones: button that opens the Grand Reset shop (/grshop), shown only with Grand Resets, 40 px</comment>

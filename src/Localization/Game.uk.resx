@@ -14573,6 +14573,10 @@
     <value>або завантажте її на сайті skynet-mu.net</value>
   </data>
   <!-- Round 34 -->
+  <data name="TouchTalk" xml:space="preserve">
+    <value>Розмова</value>
+  </data>
+  <!-- Round 34 -->
   <data name="GrandShopFilterAll" xml:space="preserve">
     <value>Усі</value>
   </data>

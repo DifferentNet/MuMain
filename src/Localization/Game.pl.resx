@@ -14594,6 +14594,10 @@
     <value>lub pobierz ją ze strony skynet-mu.net</value>
   </data>
   <!-- Round 34 -->
+  <data name="TouchTalk" xml:space="preserve">
+    <value>Rozmowa</value>
+  </data>
+  <!-- Round 34 -->
   <data name="GrandShopFilterAll" xml:space="preserve">
     <value>Wszystkie</value>
   </data>

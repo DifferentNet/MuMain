@@ -14573,6 +14573,10 @@
     <value>o i-download ito sa skynet-mu.net</value>
   </data>
   <!-- Round 34 -->
+  <data name="TouchTalk" xml:space="preserve">
+    <value>Kausapin</value>
+  </data>
+  <!-- Round 34 -->
   <data name="CharInfoGrandButton" xml:space="preserve">
     <value>Grand</value>
   </data>

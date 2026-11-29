@@ -1626,3 +1626,18 @@ body.over-map #tc_names, body.over-map #tc_offer, body.over-map #tc_target, body
 .tc-alert-dot, .tc-alert-plus {
 	display: none;
 }
+
+/* Round 34 (UI/HUD/TouchControls.cpp): the page button beside Skills shows only in the legacy phone HUD; Attack
+   that talks to the NPC near (UI/HUD/TouchTalk) turns calm blue. */
+#tc_skill_page {
+	display: none;
+}
+#tc_attack.talk {
+	border-color: rgba(120, 190, 255, 220);
+	background-color: rgba(30, 80, 140, 160);
+	box-shadow: none;
+}
+body #tc_attack.talk.pressed {
+	border-color: rgba(190, 225, 255, 255);
+	background-color: rgba(50, 120, 200, 220);
+}

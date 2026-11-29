@@ -14604,6 +14604,10 @@
     <value>Aumentar máx. AG +%d%%</value>
   </data>
   <!-- Round 34 -->
+  <data name="TouchTalk" xml:space="preserve">
+    <value>Falar</value>
+  </data>
+  <!-- Round 34 -->
   <data name="GrandShopFilterAll" xml:space="preserve">
     <value>Todos</value>
   </data>
