@@ -10,6 +10,7 @@
 
 #ifdef __EMSCRIPTEN__
 #include "Core/Platform/web/WebFileSystem.h"
+#include "Core/Platform/web/WebThreads.h"
 #endif
 
 int WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, PSTR szCmdLine, int nCmdShow);
@@ -17,6 +18,8 @@ int WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, PSTR szCmdLine, int nC
 int main(int argc, char* argv[])
 {
 #ifdef __EMSCRIPTEN__
+    // The page's log says how many of the thread pool's workers the game uses (WebThreads.h).
+    mu::web::WatchThreadWorkers();
     // The browser build (same entry point): the game's files come from the web server.
     if (!mu::web::MountGameFiles())
     {

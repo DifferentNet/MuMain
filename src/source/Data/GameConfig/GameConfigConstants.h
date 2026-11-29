@@ -18,6 +18,8 @@ namespace CfgSections
     // MU Skynet: the chat macros (Alt+1..Alt+0, typed as "/1 text".."/0 text"), Macro1..Macro10.
     inline constexpr wchar_t CfgSectionChatMacros[] = L"ChatMacros";
     inline constexpr wchar_t CfgSectionJunk[] = L"Junk";
+    // MU Skynet round 34: the page the phone's skill buttons were turned to (UI/HUD/TouchControls), per character.
+    inline constexpr wchar_t CfgSectionTouchSkillPage[] = L"TouchSkillPage";
 }
 
 namespace CfgKeys

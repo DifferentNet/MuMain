@@ -21,7 +21,7 @@ namespace UI::Mobile::PhoneHudLayout
 struct Edges
 {
     // Room for the controls the pieces keep clear of.
-    static constexpr int MaxControls = 20;
+    static constexpr int MaxControls = 24;
 
     // The bottom of the top row of buttons, and its right end (the page's own menu button is right
     // of it). 0 leaves the party's cards at their theme's place.
@@ -34,13 +34,13 @@ struct Edges
     float heroLeft = 0.f;
     float heroRight = 0.f;
     float heroBottom = 0.f;
-    // The potion buttons Q and W, under the hero frame.
+    // The potion buttons Q and W under the hero frame, and E and R above or beside them while they show.
     float potionsTop = 0.f;
     float potionsRight = 0.f;
     // The left edge of the skill buttons around Attack.
     float skillsLeft = 0.f;
     // The buttons the party's cards and the chat must not cover (Attack, the skill buttons, Pick
-    // up, Auto, Skills, the potions), as laid out: the first controlCount of controls.
+    // up, Auto, Skills and its page button, the potions), as laid out: the first controlCount of controls.
     std::array<TouchTarget::Box, MaxControls> controls{};
     int controlCount = 0;
 

@@ -1350,6 +1350,12 @@ std::size_t mu::web::DeferredFilesWaiting()
     return g_waitingDeferredFiles.size();
 }
 
+bool mu::web::ReadsFromServer(const std::string& path)
+{
+    char target[PATH_MAX];
+    return FileInMount(path.c_str(), target) != nullptr;
+}
+
 void mu::web::WantDeferredPart(const char* folder)
 {
     MuWeb_WantDeferredPart(folder);

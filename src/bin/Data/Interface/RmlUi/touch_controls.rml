@@ -215,14 +215,16 @@
 	     tinted by the kind of potion on them (UI/Mobile/PotionKind.h: 1 healing, 2 mana, 3 shield, 4 complex). -->
 	<div id="tc_potion_q" class="tc-button tc-potion" data-class-empty="potion_q_count == ''" data-class-heal="potion_q_kind == 1" data-class-mana="potion_q_kind == 2" data-class-shield="potion_q_kind == 3" data-class-complex="potion_q_kind == 4"><span class="tc-potion-key">{{potion_q_key}}</span><div class="tc-potion-count">{{potion_q_count}}</div><div class="pad-glyph pad-bumper">{{glyph_lb}}</div></div>
 	<div id="tc_potion_w" class="tc-button tc-potion" data-class-empty="potion_w_count == ''" data-class-heal="potion_w_kind == 1" data-class-mana="potion_w_kind == 2" data-class-shield="potion_w_kind == 3" data-class-complex="potion_w_kind == 4"><span class="tc-potion-key">{{potion_w_key}}</span><div class="tc-potion-count">{{potion_w_count}}</div><div class="pad-glyph pad-trigger">{{glyph_lt}}</div></div>
-	<!-- E and R: a pad with RT held drinks them on LB and LT, in Q's and W's places. -->
-	<div id="tc_potion_e" class="tc-button tc-potion" data-class-empty="potion_e_count == ''">{{potion_e_key}}<div class="tc-potion-count">{{potion_e_count}}</div><div class="pad-glyph pad-bumper">{{glyph_lb}}</div></div>
-	<div id="tc_potion_r" class="tc-button tc-potion" data-class-empty="potion_r_count == ''">{{potion_r_key}}<div class="tc-potion-count">{{potion_r_count}}</div><div class="pad-glyph pad-trigger">{{glyph_lt}}</div></div>
+	<!-- E and R: a pad with RT held drinks them on LB and LT, in Q's and W's places. On a phone ("spare") a pair of their own while their slot
+	     holds an item: above Q and W, or beside them where the hero frame leaves no room above ("beside"). -->
+	<div id="tc_potion_e" class="tc-button tc-potion" data-class-empty="potion_e_count == ''" data-class-heal="potion_e_kind == 1" data-class-mana="potion_e_kind == 2" data-class-shield="potion_e_kind == 3" data-class-complex="potion_e_kind == 4" data-class-spare="potion_e_shown &amp;&amp; fingers" data-class-beside="potions_beside"><span class="tc-potion-key">{{potion_e_key}}</span><div class="tc-potion-count">{{potion_e_count}}</div><div class="pad-glyph pad-bumper">{{glyph_lb}}</div></div>
+	<div id="tc_potion_r" class="tc-button tc-potion" data-class-empty="potion_r_count == ''" data-class-heal="potion_r_kind == 1" data-class-mana="potion_r_kind == 2" data-class-shield="potion_r_kind == 3" data-class-complex="potion_r_kind == 4" data-class-spare="potion_r_shown &amp;&amp; fingers" data-class-beside="potions_beside"><span class="tc-potion-key">{{potion_r_key}}</span><div class="tc-potion-count">{{potion_r_count}}</div><div class="pad-glyph pad-trigger">{{glyph_lt}}</div></div>
 
 	<!-- Bottom right: attack (held, it fights the tapped or the nearest monster), the hotkey bar's
 	     five skills around it (a pad alone has a sixth) (a tap makes the skill current, holding casts it), pickup (held, it
-	     gathers the drops around) and auto-hunt (the MU Helper on and off). -->
-	<div id="tc_attack" class="tc-button" data-class-pk="pk_on">{{attack_label}}<div class="pad-glyph pad-face pad-a">{{glyph_a}}<div class="pad-ps"><div class="pad-ps-1"></div><div class="pad-ps-2"></div><div class="pad-ps-3"></div></div></div></div>
+	     gathers the drops around) and auto-hunt (the MU Helper on and off). With nothing to fight and an NPC near, attack talks to
+	     the NPC ("talk", round 34: UI/HUD/TouchTalk). -->
+	<div id="tc_attack" class="tc-button" data-class-pk="pk_on" data-class-talk="attack_talks">{{attack_label}}<div class="pad-glyph pad-face pad-a">{{glyph_a}}<div class="pad-ps"><div class="pad-ps-1"></div><div class="pad-ps-2"></div><div class="pad-ps-3"></div></div></div></div>
 	<!-- An empty skill button shows a plus: a tap on it opens the skill picker for it. While the
 	     picker is open the buttons stand lit over the dimmed screen, the one being set in gold
 	     ("target"), the pad's highlight white ("focused"). The game's own skill list, where the
@@ -307,6 +309,8 @@
 	</div>
 	<!-- Beside the skill buttons: opens the skill picker, which sets them. -->
 	<div id="tc_skill_edit" class="tc-button">{{skills_label}}<div class="pad-glyph pad-round pad-stick">{{glyph_ls}}</div></div>
+	<!-- On a phone, beside Skills: turns the skill buttons between the hotkeys 1-5 and 6-0, the page shown its label (round 34). -->
+	<div id="tc_skill_page" class="tc-button">{{skill_page_label}}</div>
 	<div id="tc_pickup" class="tc-button tc-small">{{pickup_label}}
 		<div class="pad-glyph pad-dpad pad-dpad-down"><div class="pad-dpad-v"></div><div class="pad-dpad-h"></div><div class="pad-dpad-lit"></div></div>
 	</div>
