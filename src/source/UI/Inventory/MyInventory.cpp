@@ -518,7 +518,7 @@ bool CMyInventory::IsEquipable(int iIndex, ITEM* pItem) const
     int iDecNeedStrength = 0, iDecNeedDex = 0;
 
     extern JewelHarmonyInfo* g_pUIJewelHarmonyinfo;
-    if (iItemLevel >= pItem->Jewel_Of_Harmony_OptionLevel)
+    if (IsHarmonyOptionActive(iItemLevel, pItem->Jewel_Of_Harmony_OptionLevel))
     {
         StrengthenCapability SC;
         g_pUIJewelHarmonyinfo->GetStrengthenCapability(&SC, pItem, 0);

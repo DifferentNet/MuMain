@@ -1921,6 +1921,19 @@
       }
     },
     {
+      "number": 164,
+      "file": "Data/Item/hydra_jewel.bmd",
+      "textureFolders": ["Item"],
+      "inventory": {
+        "anchor": [0.5, 0.95],
+        "offset": [0.005, 0.015],
+        "scale": 0.0035
+      },
+      "glow": {
+        "level": 8
+      }
+    },
+    {
       "number": 170,
       "file": "Data/Item/MedalTier2/MagicBox06.bmd",
       "textureFolders": ["Item/MedalTier2", "Item"],

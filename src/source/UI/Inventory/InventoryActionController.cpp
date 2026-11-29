@@ -121,7 +121,7 @@ bool IsJewelForItems(const ITEM* pItem)
 {
     return pItem->Type == ITEM_JEWEL_OF_BLESS || pItem->Type == ITEM_JEWEL_OF_SOUL ||
            pItem->Type == ITEM_JEWEL_OF_LIFE || pItem->Type == ITEM_JEWEL_OF_HARMONY ||
-           GameLogic::Items::IsRefineStone(pItem);
+           pItem->Type == ITEM_BOSS_ESSENCE || GameLogic::Items::IsRefineStone(pItem);
 }
 
 // The boxes the server opens where they are dropped: the items with an item drop group
@@ -1051,6 +1051,14 @@ bool CInventoryActionController::ApplyJewels(CInventoryCtrl* targetControl, CPic
                 bSuccess = false;
             }
         }
+    }
+
+    // MU Moldova: the Essence of the Boss (balance 2026-11-29): the client itself refuses an item that can't take it
+    // (UIJewelHarmony::TakesBossEssence, as InventoryCtrl's drop check) and sends nothing; the server's blue message
+    // explains only refusals the client can't foresee.
+    if (pPickItem->Type == ITEM_BOSS_ESSENCE && !g_pUIJewelHarmonyinfo->TakesBossEssence(*pItem))
+    {
+        bSuccess = false;
     }
 
     if (GameLogic::Items::IsRefineStone(pPickItem))
