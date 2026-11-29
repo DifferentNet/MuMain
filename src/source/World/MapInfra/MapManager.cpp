@@ -4,6 +4,7 @@
 #include "Camera/CameraMove.h"
 #include "GameLogic/Events/Cinematic/CDirection.h"
 #include "Audio/DSPlaySound.h"
+#include "Audio/MapSoundSlots.h"
 #include "Render/Sprites/GlobalBitmap.h"
 #include "Data/DataHandler/LoadData.h"
 #include "UI/Core/WindowSystem.h"
@@ -34,6 +35,21 @@ void ReinitializeFonts();
 #endif
 
 CMapManager gMapManager;
+
+namespace
+{
+// The sounds the previous map loaded for itself that the new one (CMapManager::Load) didn't: on the web
+// their samples go and they load again at their next play (Audio::MapSoundSlots, UnloadMapSound), so that
+// only the current map's stay decoded and a monster from another map (Devil Square, Kanturu's Refinery
+// Tower) still sounds. The PC keeps them loaded.
+void ReleaseSoundsOfLeftMap()
+{
+    for (const ESound slot : Audio::MapSoundSlots::Instance().EndMapLoad())
+    {
+        UnloadMapSound(slot);
+    }
+}
+} // namespace
 
 CMapManager::CMapManager() // OK
 {
@@ -1233,7 +1249,9 @@ void CMapManager::LoadWorld(int Map)
         mu::web::DownloadLateFonts();
     }
 #endif
+    Audio::MapSoundSlots::Instance().BeginMapLoad();
     this->Load();
+    ReleaseSoundsOfLeftMap();
 
     battleCastle::Init();
 

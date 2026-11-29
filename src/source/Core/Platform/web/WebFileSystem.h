@@ -75,6 +75,10 @@ bool WaitsForDeferredPart(const std::string& path);
 // How many files of the deferred parts haven't come or failed yet: 0 once they all did.
 std::size_t DeferredFilesWaiting();
 
+// True where the file at `path` (as the game opens it, below /game, after MuResolvePath) is still a link to
+// the web server's copy: no pack brought it (yet), so reading it downloads it alone.
+bool ReadsFromServer(const std::string& path);
+
 // The page holds back a deferred part whose sounds or music are off (volume 0 in config.ini) when it starts,
 // so a game played silent downloads nothing for them; its files wait meanwhile (WaitsForDeferredPart). The
 // audio asks for it once their volume is up: `folder` is "Data/Sound/" or "Data/Music/". Asking again, or

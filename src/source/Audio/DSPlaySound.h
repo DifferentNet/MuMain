@@ -1006,6 +1006,7 @@ void StopBuffer(ESound Buffer, BOOL bResetPosition);
 void AllStopSound(void);
 void Set3DSoundPosition();
 HRESULT ReleaseBuffer(int Buffer);
+void UnloadMapSound(int Buffer); // a world change's release: loads again at its next play (UnloadUntilPlayed)
 void SetVolume(int Buffer, long vol);
 void SetMasterVolume(long vol);
 void ApplyBackgroundSound();            // re-applies the "Sound in background" option
