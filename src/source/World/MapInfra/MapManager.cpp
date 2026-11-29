@@ -4,6 +4,7 @@
 #include "Camera/CameraMove.h"
 #include "GameLogic/Events/Cinematic/CDirection.h"
 #include "Audio/DSPlaySound.h"
+#include "Audio/MapSoundSlots.h"
 #include "Render/Sprites/GlobalBitmap.h"
 #include "Data/DataHandler/LoadData.h"
 #include "UI/Core/WindowSystem.h"
@@ -34,6 +35,19 @@ void ReinitializeFonts();
 #endif
 
 CMapManager gMapManager;
+
+namespace
+{
+// The sounds the previous map loaded for itself that the new one (CMapManager::Load) didn't: released, so
+// that only the current map's stay decoded (Audio::MapSoundSlots).
+void ReleaseSoundsOfLeftMap()
+{
+    for (const ESound slot : Audio::MapSoundSlots::Instance().EndMapLoad())
+    {
+        ReleaseBuffer(slot);
+    }
+}
+} // namespace
 
 CMapManager::CMapManager() // OK
 {
@@ -1233,7 +1247,9 @@ void CMapManager::LoadWorld(int Map)
         mu::web::DownloadLateFonts();
     }
 #endif
+    Audio::MapSoundSlots::Instance().BeginMapLoad();
     this->Load();
+    ReleaseSoundsOfLeftMap();
 
     battleCastle::Init();
 

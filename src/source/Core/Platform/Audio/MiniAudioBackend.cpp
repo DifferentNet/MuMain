@@ -61,6 +61,67 @@ void NormalizeSeparators(std::string& path)
     std::replace(path.begin(), path.end(), '\\', '/');
 }
 
+// The path miniaudio opens for a sound effect's file name: UTF-8 (miniaudio takes narrow char*), forward
+// slashes (the names use Windows backslashes, e.g. L"Data\\Sound\\nBlackSmith.wav", which
+// mu_wchar_to_utf8() keeps; on Windows forward slashes work the same) and, off Windows, the file's own
+// spelling (MuResolvePath).
+std::string SoundFilePath(const wchar_t* filename)
+{
+    std::string path = AudioPathToUtf8(filename);
+    NormalizeSeparators(path);
+#ifndef _WIN32
+    path = MuResolvePath(path.c_str());
+#endif
+    return path;
+}
+
+// The sounds loaded as soon as the game asks, where the others wait for their first play
+// (MiniAudioBackend::m_putOffUntilPlayed): the interface's clicks and the hero's own swings and hits, so
+// that the first click or blow is never late.
+constexpr std::array<ESound, 18> EagerSounds = {
+    SOUND_CLICK01,
+    SOUND_ERROR01,
+    SOUND_MENU01,
+    SOUND_INTERFACE01,
+    SOUND_BRANDISH_SWORD01,
+    SOUND_BRANDISH_SWORD02,
+    SOUND_BRANDISH_SWORD03,
+    SOUND_BOW01,
+    SOUND_CROSSBOW01,
+    SOUND_ATTACK_MELEE_HIT1,
+    SOUND_ATTACK_MELEE_HIT2,
+    SOUND_ATTACK_MELEE_HIT3,
+    SOUND_ATTACK_MELEE_HIT4,
+    SOUND_ATTACK_MELEE_HIT5,
+    SOUND_ATTACK_MISSILE_HIT1,
+    SOUND_ATTACK_MISSILE_HIT2,
+    SOUND_ATTACK_MISSILE_HIT3,
+    SOUND_ATTACK_MISSILE_HIT4,
+};
+
+bool IsEagerSound(int buf)
+{
+    return std::find(EagerSounds.begin(), EagerSounds.end(), static_cast<ESound>(buf)) != EagerSounds.end();
+}
+
+// A 2D sound plays at the listener, where miniaudio's spatializer changes nothing on mono or stereo output
+// (no distance, no panning) but still costs a pass per voice; on more channels it spreads stereo
+// differently from the plain channel conversion, so it stays there.
+constexpr ma_uint32 MostChannelsWithoutSpatializer = 2;
+
+// The flags of a sound effect's slots: decoded up front for low latency, and without miniaudio's pitch
+// stage, as the game sets no pitch (miniaudio still resamples a sound whose rate differs from the engine's,
+// ma_engine_node_init). Without the spatializer for a 2D sound (MostChannelsWithoutSpatializer).
+ma_uint32 SoundEffectFlags(bool enable3D, ma_uint32 outputChannels)
+{
+    ma_uint32 flags = MA_SOUND_FLAG_DECODE | MA_SOUND_FLAG_NO_PITCH;
+    if (!enable3D && outputChannels <= MostChannelsWithoutSpatializer)
+    {
+        flags |= MA_SOUND_FLAG_NO_SPATIALIZATION;
+    }
+    return flags;
+}
+
 // Same-track guard shared by PlayMusic()/StopMusic(). m_currentMusicName holds
 // the separators-normalized track name, NOT the filesystem-resolved path: the
 // guard runs every frame for many tracks from ManageBackgroundMusic(), so it
@@ -85,8 +146,8 @@ bool IsSameMusicTrack(const std::string& identity, const char* name)
 // console (0 where none waits or none ever did).
 EM_JS(void, MuWeb_NoteWaitingSounds, (int count), { Module["muWaitingSounds"] = count; });
 
-// The page's counts of the sound loads that read and decoded their file and of those put off at effect
-// volume 0 (MiniAudioBackend::LoadSound), for the browser console.
+// The page's counts of the sound loads that read and decoded their file and of those put off until the
+// sound's first play (MiniAudioBackend::LoadSound), for the browser console.
 EM_JS(void, MuWeb_NoteSoundLoads, (double loaded, double putOff), {
     Module["muSoundFilesLoaded"] = loaded;
     Module["muSoundLoadsPutOff"] = putOff;
@@ -134,6 +195,9 @@ bool MiniAudioBackend::Initialize()
     }
 
     m_decodedSounds.Attach(&m_engine);
+#ifdef __EMSCRIPTEN__
+    m_notePutOffLoad = true; // the session's first sound loaded at its first play says so in the page's log
+#endif
     m_initialized = true;
     return true;
 }
@@ -179,18 +243,19 @@ void MiniAudioBackend::Shutdown()
 // ---------------------------------------------------------------------------
 // LoadSound — load a WAV/OGG sound file into polyphonic slots
 // Each ESound slot gets MAX_CHANNEL (4) duplicate ma_sound instances for polyphony.
-// Sound effects use MA_SOUND_FLAG_DECODE (pre-decode to PCM for low-latency).
+// Sound effects are decoded to PCM up front for low latency (SoundEffectFlags).
 // 3D sounds also enable spatialization per slot.
+// At effect volume 0, and on the web for all but EagerSounds, the load is put off until the sound's
+// first play (m_putOffSounds, LoadPutOffSound).
 // ---------------------------------------------------------------------------
 void MiniAudioBackend::LoadSound(ESound buffer, const wchar_t* filename, int channels, bool enable3D)
 {
-    if (!m_initialized)
-    {
-        return;
-    }
+    LoadSlot(static_cast<int>(buffer), filename, channels, enable3D, false);
+}
 
-    const int bufIdx = static_cast<int>(buffer);
-    if (bufIdx < 0 || bufIdx >= static_cast<int>(MAX_BUFFER))
+void MiniAudioBackend::LoadSlot(int bufIdx, const wchar_t* filename, int channels, bool enable3D, bool played)
+{
+    if (!m_initialized || bufIdx < 0 || bufIdx >= static_cast<int>(MAX_BUFFER))
     {
         return;
     }
@@ -210,32 +275,18 @@ void MiniAudioBackend::LoadSound(ESound buffer, const wchar_t* filename, int cha
     // too) would be for nothing until the volume rises, and many are never played. PlaySound loads it then.
     if (m_sfxVolume <= 0.0f)
     {
-#ifdef __EMSCRIPTEN__
-        if (m_waitingSounds.Remove(bufIdx))
-        {
-            MuWeb_NoteWaitingSounds(static_cast<int>(m_waitingSounds.Size()));
-        }
-#endif
-        if (filename != nullptr && filename[0] != L'\0')
-        {
-            m_putOffSounds[bufIdx] = {filename, channels, enable3D, false};
-            ++m_soundLoadsPutOff;
-            NoteSoundLoads();
-        }
+        PutOffLoad(bufIdx, filename, channels, enable3D, false);
         return;
     }
 
-    // Convert wchar_t filename to UTF-8 for miniaudio (which uses narrow char*)
-    std::string utf8Path = AudioPathToUtf8(filename);
-
-    // Normalize path separators for Linux/macOS.
-    // SFX file paths use Windows backslashes (e.g., L"Data\\Sound\\nBlackSmith.wav").
-    // mu_wchar_to_utf8() preserves them; replace before passing to ma_sound_init_from_file().
-    // On Windows, forward slashes work identically to backslashes for file paths.
-    NormalizeSeparators(utf8Path);
-#ifndef _WIN32
-    utf8Path = MuResolvePath(utf8Path.c_str());
-#endif
+    const std::string utf8Path = SoundFilePath(filename);
+    // A sound without a file name goes on to its load, which fails and says so in the log, as before.
+    const bool named = filename != nullptr && filename[0] != L'\0';
+    if (!played && named && LoadsAtFirstPlay(bufIdx, utf8Path))
+    {
+        PutOffLoad(bufIdx, filename, channels, enable3D, true);
+        return;
+    }
 #ifdef __EMSCRIPTEN__
     if (WaitForSoundFile(bufIdx, filename, utf8Path, channels, enable3D))
     {
@@ -250,13 +301,65 @@ void MiniAudioBackend::LoadSound(ESound buffer, const wchar_t* filename, int cha
 
     // Clamp channels to the array dimension
     const int numChannels = (channels > 0 && channels <= MAX_CHANNEL) ? channels : MAX_CHANNEL;
-
-    // Load each polyphonic slot
-    for (int ch = 0; ch < numChannels; ++ch)
+    if (!InitSlotChannels(bufIdx, filename, utf8Path, numChannels, enable3D))
     {
-        ma_result result = ma_sound_init_from_file(&m_engine, utf8Path.c_str(),
-                                                   MA_SOUND_FLAG_DECODE, // pre-decode for low-latency sound effects
-                                                   nullptr, nullptr, &m_sounds[bufIdx][ch]);
+        ReleaseDecodedSound(bufIdx);
+        return;
+    }
+
+    m_soundLoaded[bufIdx] = true;
+    m_sound3DEnabled[bufIdx] = enable3D;
+    m_activeChannel[bufIdx] = 0;
+    // Record how many slots were actually initialised so that
+    // PlaySound/StopSound/AllStopSound never touch uninitialized ma_sound handles.
+    m_loadedChannels[bufIdx] = numChannels;
+    ++m_soundFilesLoaded;
+    NoteSoundLoads();
+}
+
+// Where m_putOffSounds holds the loads (the web), all wait for their first play but EagerSounds and, on the
+// web, a sound whose file is only on the web server (in no pack, or its map's pack failed): that one loads
+// now as before, so that its first play doesn't wait for a download. One whose file is still on its way
+// with the startup pack's sounds waits too: its first play then waits for the file (WaitForSoundFile).
+bool MiniAudioBackend::LoadsAtFirstPlay(int bufIdx, const std::string& path) const
+{
+    if (!m_putOffUntilPlayed || IsEagerSound(bufIdx))
+    {
+        return false;
+    }
+#ifdef __EMSCRIPTEN__
+    return mu::web::WaitsForDeferredPart(path) || !mu::web::ReadsFromServer(path);
+#else
+    (void)path;
+    return true;
+#endif
+}
+
+void MiniAudioBackend::PutOffLoad(int bufIdx, const wchar_t* filename, int channels, bool enable3D, bool untilPlayed)
+{
+#ifdef __EMSCRIPTEN__
+    if (m_waitingSounds.Remove(bufIdx))
+    {
+        MuWeb_NoteWaitingSounds(static_cast<int>(m_waitingSounds.Size()));
+    }
+#endif
+    if (filename == nullptr || filename[0] == L'\0')
+    {
+        return;
+    }
+    m_putOffSounds[bufIdx] = {filename, channels, enable3D, false, untilPlayed};
+    ++m_soundLoadsPutOff;
+    NoteSoundLoads();
+}
+
+bool MiniAudioBackend::InitSlotChannels(int bufIdx, const wchar_t* filename, const std::string& path, int channels,
+                                        bool enable3D)
+{
+    const ma_uint32 flags = SoundEffectFlags(enable3D, ma_engine_get_channels(&m_engine));
+    for (int ch = 0; ch < channels; ++ch)
+    {
+        ma_result result =
+            ma_sound_init_from_file(&m_engine, path.c_str(), flags, nullptr, nullptr, &m_sounds[bufIdx][ch]);
 
         if (result != MA_SUCCESS)
         {
@@ -269,8 +372,7 @@ void MiniAudioBackend::LoadSound(ESound buffer, const wchar_t* filename, int cha
             {
                 ma_sound_uninit(&m_sounds[bufIdx][prev]);
             }
-            ReleaseDecodedSound(bufIdx);
-            return;
+            return false;
         }
 
         if (enable3D)
@@ -278,15 +380,7 @@ void MiniAudioBackend::LoadSound(ESound buffer, const wchar_t* filename, int cha
             ma_sound_set_spatialization_enabled(&m_sounds[bufIdx][ch], MA_TRUE);
         }
     }
-
-    m_soundLoaded[bufIdx] = true;
-    m_sound3DEnabled[bufIdx] = enable3D;
-    m_activeChannel[bufIdx] = 0;
-    // Record how many slots were actually initialised so that
-    // PlaySound/StopSound/AllStopSound never touch uninitialized ma_sound handles.
-    m_loadedChannels[bufIdx] = numChannels;
-    ++m_soundFilesLoaded;
-    NoteSoundLoads();
+    return true;
 }
 
 bool MiniAudioBackend::LoadPutOffSound(int buf, bool looped)
@@ -302,7 +396,16 @@ bool MiniAudioBackend::LoadPutOffSound(int buf, bool looped)
         return false;
     }
     const PutOffSound load = std::exchange(putOff, {});
-    LoadSound(static_cast<ESound>(buf), load.file.c_str(), load.channels, load.enable3D);
+#ifdef __EMSCRIPTEN__
+    const bool waitsForServerCopy =
+        load.untilPlayed && WaitForServerCopy(buf, load.file, load.channels, load.enable3D, load.loop || looped);
+#else
+    constexpr bool waitsForServerCopy = false;
+#endif
+    if (!waitsForServerCopy)
+    {
+        LoadSlot(buf, load.file.c_str(), load.channels, load.enable3D, true);
+    }
 #ifdef __EMSCRIPTEN__
     // A looped play asked for (while it was put off, or now) of a sound whose file is still on its way: its
     // waiting load keeps it, and LoadWaitingSounds starts it once the sound loads. The Blood Castle and Chaos
@@ -313,8 +416,7 @@ bool MiniAudioBackend::LoadPutOffSound(int buf, bool looped)
     }
     if (std::exchange(m_notePutOffLoad, false))
     {
-        std::printf("Web audio: %s loaded at its first play since the effect volume rose (%s)\n",
-                    AudioPathToUtf8(load.file.c_str()).c_str(),
+        std::printf("Web audio: %s loaded at its first play (%s)\n", AudioPathToUtf8(load.file.c_str()).c_str(),
                     m_soundLoaded[buf] ? "playing" : "waiting for its file");
     }
 #endif
@@ -989,8 +1091,8 @@ void MiniAudioBackend::SetSFXVolume(float level)
     }
     if (rose && m_soundLoadsPutOff > 0)
     {
-        std::printf("Web audio: effect volume up; %zu sound loads were put off at volume 0 and load at their "
-                    "first play (%zu sound files loaded before)\n",
+        std::printf("Web audio: effect volume up; %zu sound loads put off so far load at their first play (%zu "
+                    "sound files loaded before)\n",
                     m_soundLoadsPutOff, m_soundFilesLoaded);
         m_notePutOffLoad = true;
     }
@@ -1056,6 +1158,27 @@ bool MiniAudioBackend::WaitForSoundFile(int bufIdx, const wchar_t* filename, con
         MuWeb_NoteWaitingSounds(static_cast<int>(m_waitingSounds.Size()));
     }
     return waits;
+}
+
+// A sound put off until its first play (m_putOffUntilPlayed) whose file was to come with a deferred part
+// that failed, or wasn't written (InstallDeferredParts), is still a link to the web server's copy then:
+// loaded now, it would download alone in the middle of the frame. It waits instead, and LoadWaitingSounds
+// loads it between frames, as it loaded a sound asked for while its part was on its way. This play isn't
+// heard, as for any sound still waiting; a looped one starts once the sound loads. True where it waits.
+bool MiniAudioBackend::WaitForServerCopy(int bufIdx, const std::wstring& file, int channels, bool enable3D, bool loop)
+{
+    const std::string path = SoundFilePath(file.c_str());
+    if (mu::web::WaitsForDeferredPart(path) || !mu::web::ReadsFromServer(path))
+    {
+        return false;
+    }
+    (void)m_waitingSounds.Remove(bufIdx);
+    m_waitingSounds.Add({bufIdx, file, path, channels, enable3D, loop});
+    // Its file is here (as a link) already: LoadWaitingSounds looks through the waiting sounds again even
+    // where no part came or failed since its last look.
+    m_deferredFilesAtLastLook = static_cast<std::size_t>(-1);
+    MuWeb_NoteWaitingSounds(static_cast<int>(m_waitingSounds.Size()));
+    return true;
 }
 
 // The track asked for while its file is on its way: the current one stops, as for any new track, and
@@ -1134,7 +1257,7 @@ void MiniAudioBackend::LoadWaitingSounds(double budgetMs)
     std::size_t loaded = 0;
     while (std::optional<WaitingSoundLoad> load = m_waitingSounds.TakeFirstReady(here))
     {
-        LoadSound(static_cast<ESound>(load->slot), load->file.c_str(), load->channels, load->enable3D);
+        LoadSlot(load->slot, load->file.c_str(), load->channels, load->enable3D, true);
         if (load->loop)
         {
             // The looped play asked for while it waited (LoadPutOffSound) starts now; where the volume fell

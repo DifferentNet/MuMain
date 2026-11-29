@@ -83,8 +83,21 @@ private:
     void ApplyMusicSilence();
     void UnloadSlot(int buf);
     void ReleaseDecodedSound(int buf);
-    // Loads the sound LoadSound() put off at effect volume 0 into `buf` once the volume is up (PlaySound);
-    // at volume 0 it only remembers a looped play asked for. True where the slot is loaded now.
+    // LoadSound, and the loads put off until now (`played`: LoadPutOffSound, LoadWaitingSounds), which only
+    // effect volume 0 puts off again.
+    void LoadSlot(int bufIdx, const wchar_t* filename, int channels, bool enable3D, bool played);
+    // Whether the sound at `path` (SoundFilePath) for slot `bufIdx` waits for its first play instead of loading
+    // now (m_putOffUntilPlayed).
+    [[nodiscard]] bool LoadsAtFirstPlay(int bufIdx, const std::string& path) const;
+    // Remembers the load in m_putOffSounds instead of reading the file, and drops one waiting for its file.
+    // `untilPlayed`: put off by m_putOffUntilPlayed, not by effect volume 0.
+    void PutOffLoad(int bufIdx, const wchar_t* filename, int channels, bool enable3D, bool untilPlayed);
+    // Sets up `channels` sounds of the file at `path` in `bufIdx` (SoundEffectFlags); false, with none set up
+    // and the failure logged, where one fails.
+    [[nodiscard]] bool InitSlotChannels(int bufIdx, const wchar_t* filename, const std::string& path, int channels,
+                                        bool enable3D);
+    // Loads the sound LoadSound() put off into `buf` once the effect volume is up (PlaySound); at volume 0 it
+    // only remembers a looped play asked for. True where the slot is loaded now.
     bool LoadPutOffSound(int buf, bool looped);
     // Starts the looped sounds asked for while they were put off at effect volume 0 (SetSFXVolume, when the
     // volume rises from 0).
@@ -93,6 +106,7 @@ private:
     void NoteSoundLoads() const;
 #ifdef __EMSCRIPTEN__
     bool WaitForSoundFile(int bufIdx, const wchar_t* filename, const std::string& utf8Path, int channels, bool enable3D);
+    bool WaitForServerCopy(int bufIdx, const std::wstring& file, int channels, bool enable3D, bool loop);
     bool WaitForMusicFile(const char* name, bool enforce);
     void ForgetWaitingMusic(const char* name, bool enforce);
     void StartWaitingMusic();
@@ -142,21 +156,33 @@ private:
     float m_bgmVolume = 1.0f; // BGM volume: 0.0 (mute) to 1.0 (full) — Story 5.4.1
     float m_sfxVolume = 1.0f; // SFX volume: 0.0 (mute) to 1.0 (full) — Story 5.4.1
 
-    // A sound LoadSound() was asked for at effect volume 0: only remembered, neither read nor decoded (on the
-    // web not downloaded either), and loaded when it is first played with the volume up. `loop`: a looped play
-    // was asked for meanwhile (the Blood Castle ambience, say), started when the volume rises; a stop forgets
-    // it. An empty file where the slot has none.
+    // A sound LoadSound() was asked for at effect volume 0, or on the web before its first play
+    // (m_putOffUntilPlayed): only remembered, neither read nor decoded (on the web not downloaded either), and
+    // loaded when it is first played with the volume up. `loop`: a looped play was asked for meanwhile at
+    // volume 0 (the Blood Castle ambience, say), started when the volume rises; a stop forgets it. An empty
+    // file where the slot has none.
     struct PutOffSound
     {
         std::wstring file;
         int channels = 0;
         bool enable3D = false;
         bool loop = false;
+        // Put off until its first play (m_putOffUntilPlayed), not at effect volume 0: on the web its file was
+        // in a pack or on its way with a deferred part (WaitForServerCopy).
+        bool untilPlayed = false;
     };
     std::array<PutOffSound, MAX_BUFFER> m_putOffSounds{};
-    // Loads that read and decoded their file, and loads put off at effect volume 0, since the start.
+    // Loads that read and decoded their file, and loads put off until the sound's first play, since the start.
     std::size_t m_soundFilesLoaded = 0;
     std::size_t m_soundLoadsPutOff = 0;
+    // The web puts every sound's load off until its first play (LoadsAtFirstPlay), not only at effect volume
+    // 0: many are never played, and each one decoded holds its samples in the page's memory. The PC loads
+    // them at once.
+#ifdef __EMSCRIPTEN__
+    bool m_putOffUntilPlayed = true;
+#else
+    bool m_putOffUntilPlayed = false;
+#endif
 
     ma_sound m_musicSound{};
     bool m_musicLoaded = false;

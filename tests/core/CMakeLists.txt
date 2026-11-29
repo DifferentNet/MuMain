@@ -84,6 +84,14 @@ mu_add_test(
 )
 
 mu_add_test(
+    NAME test_map_sound_slots
+    SOURCES
+        test_map_sound_slots.cpp
+    LINK_LIBS
+        MuClient
+)
+
+mu_add_test(
     NAME test_platform_crypto
     SOURCES
         test_platform_crypto.cpp

@@ -1596,3 +1596,10 @@ Data/Interface/newui_commamd03.OZT
 Data/Interface/newui_commamd_Line.OZJ
 Data/Interface/newui_repair_00.OZT
 Data/Interface/newui_item_money2.OZT
+# Added 2026-11-29 (round 34 E): files the game still read one by one on the first map (Devias): the title
+# plates' art and its effects' layers (UI/Character/TitlePlates.cpp, TitlePlateEffects.cpp) and the item grids'
+# paging arrows (themes/legacy/item_grid.rcss), the down arrow with the up one, as the grid shows both.
+Data/Interface/newui_titles.OZT
+Data/Interface/newui_titles_fx.OZT
+Data/Interface/newui_Bt_scroll_up.OZJ
+Data/Interface/newui_Bt_scroll_dn.OZJ

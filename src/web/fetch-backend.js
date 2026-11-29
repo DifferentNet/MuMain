@@ -39,6 +39,11 @@
  * A busy web server answers 429 or 503 with Retry-After (server/web/serve-web.py caps the file
  * requests it answers at a time, per player address and in all): such a read is asked again
  * (askWhenFree, BUSY_GIVE_UP_MS), where before it failed at once and the game had a file missing.
+ *
+ * The chunks read stay in this worker's memory for the game's next reads, but only the latest
+ * KEPT_MOST_BYTES of them: before, every file read on a visit stayed, and a long session of maps and
+ * monsters kept hundreds of MB here (2026-11-29). A chunk dropped is downloaded again as a missing one
+ * when the game reads it again, from the device where the service worker keeps the file.
  */
 addToLibrary({
   // On the page's thread: bytes start..end of the file at `url` (a C string) go to `buffer` when they
@@ -662,6 +667,92 @@ addToLibrary({
       printOnPageThread(stringToNewUTF8(line));
     }
 
+    // The chunks kept (wasmFS$JSMemoryRanges) come to at most KEPT_MOST_BYTES: past that the ones read
+    // longest ago are dropped (dropOldChunks), and a read of one again downloads it as a missing chunk
+    // (getFileRange). A file being read (readingFiles) keeps all its chunks until its bytes are copied out.
+    var KEPT_MOST_BYTES = 16 * 1024 * 1024;
+    // A chunk's key in keptChunks: file * CHUNK_KEY_STRIDE + its number. A file is a wasm32 pointer, below
+    // 2^32, so the keys stay exact; a file of up to 2^20 chunks (1 TiB) is more than any game file.
+    var CHUNK_KEY_STRIDE = 2 ** 20;
+    var keptChunks = new Map(); // key -> the chunk's length, the least lately read first
+    var keptBytes = 0;
+    var readingFiles = new Map(); // file -> how many reads of it are under way
+    var chunksDropped = 0;
+
+    // Chunk `index` of `file` (`chunk`), just added or read, goes last in keptChunks: the last to be dropped.
+    function keepChunk(file, index, chunk) {
+      var key = file * CHUNK_KEY_STRIDE + index;
+      var length = keptChunks.get(key);
+      if (length !== undefined) {
+        keptChunks.delete(key);
+        keptBytes -= length;
+      }
+      keptChunks.set(key, chunk.length);
+      keptBytes += chunk.length;
+    }
+
+    function keepChunks(file) {
+      wasmFS$JSMemoryRanges[file].chunks.forEach((chunk, index) => keepChunk(file, index, chunk));
+    }
+
+    // A freed file's chunks leave the count.
+    function forgetChunks(file) {
+      var info = wasmFS$JSMemoryRanges[file];
+      if (!info) {
+        return;
+      }
+      info.chunks.forEach((chunk, index) => {
+        var key = file * CHUNK_KEY_STRIDE + index;
+        var length = keptChunks.get(key);
+        if (length !== undefined) {
+          keptChunks.delete(key);
+          keptBytes -= length;
+        }
+      });
+    }
+
+    // Drops the chunks read longest ago, but none of a file being read, until the rest fit in KEPT_MOST_BYTES.
+    // The first drop of the visit gets a line in the page's log.
+    function dropOldChunks() {
+      for (var [key, length] of keptChunks) {
+        if (keptBytes <= KEPT_MOST_BYTES) {
+          return;
+        }
+        var file = Math.floor(key / CHUNK_KEY_STRIDE);
+        if (readingFiles.has(file)) {
+          continue;
+        }
+        // A guard: the file's entry may be gone (freeFile clears it, forgetting its chunks first).
+        var info = wasmFS$JSMemoryRanges[file];
+        if (info) {
+          info.chunks[key % CHUNK_KEY_STRIDE] = undefined;
+        }
+        keptChunks.delete(key);
+        keptBytes -= length;
+        if (!chunksDropped++) {
+          var line = `Web files: the files read keep ${KEPT_MOST_BYTES >> 20} MiB at most here; from now on the ` +
+                     `chunks read longest ago are dropped, and downloaded again if the game reads them again`;
+          printOnPageThread(stringToNewUTF8(line));
+        }
+      }
+    }
+
+    // `work()` (a promise) with all of `file`'s chunks kept while it runs; then what no longer fits is dropped.
+    async function whileReading(file, work) {
+      readingFiles.set(file, (readingFiles.get(file) || 0) + 1);
+      try {
+        return await work();
+      } finally {
+        var left = readingFiles.get(file) - 1;
+        if (left) {
+          readingFiles.set(file, left);
+        } else {
+          readingFiles.delete(file);
+        }
+        dropOldChunks();
+      }
+    }
+
     // The file's size and its first two chunks (or all of it), in one request.
     async function fetchStart(file, url, chunkSize) {
       var end = 2 * chunkSize - 1;
@@ -691,6 +782,7 @@ addToLibrary({
       var size = answer.status == 206 && answer.size >= 0 ? answer.size : bytes.length;
       if (size <= bytes.length) {
         wasmFS$JSMemoryRanges[file] = {size: bytes.length, chunks: [bytes], chunkSize: Math.max(bytes.length, 1)};
+        keepChunks(file);
         return;
       }
       var chunks = [];
@@ -698,6 +790,7 @@ addToLibrary({
         chunks[i] = bytes.slice(i * chunkSize, (i + 1) * chunkSize);
       }
       wasmFS$JSMemoryRanges[file] = {size: size, chunks: chunks, chunkSize: chunkSize};
+      keepChunks(file);
     }
 
     // Makes sure the chunks holding bytes offset .. offset + len - 1 are here.
@@ -734,13 +827,42 @@ addToLibrary({
       var bytes = answer.bytes;
       for (var i = firstChunk; i <= lastChunk; i++) {
         info.chunks[i] = bytes.slice(i * chunkSize - start, (i + 1) * chunkSize - start);
+        keepChunk(file, i, info.chunks[i]);
       }
+    }
+
+    // Copies bytes offset .. offset + length - 1 of the file to `buffer`; see read below.
+    async function readChunks(file, buffer, length, offset) {
+      try {
+        await getFileRange(file, offset || 0, length);
+      } catch (failedResponse) {
+        return failedResponse.status === 404 ? -{{{ cDefs.ENOENT }}} : -{{{ cDefs.EBADF }}};
+      }
+      var info = wasmFS$JSMemoryRanges[file];
+      length = Math.min(length, info.size - offset);
+      if (length <= 0) {
+        return 0;
+      }
+      var chunkSize = info.chunkSize;
+      var firstChunk = (offset / chunkSize) | 0;
+      var lastChunk = ((offset + length - 1) / chunkSize) | 0;
+      var readLength = 0;
+      for (var i = firstChunk; i <= lastChunk; i++) {
+        var chunkStart = i * chunkSize;
+        var start = Math.max(chunkStart, offset);
+        var end = Math.min(chunkStart + chunkSize, offset + length);
+        HEAPU8.set(info.chunks[i].subarray(start - chunkStart, end - chunkStart), buffer + (start - offset));
+        keepChunk(file, i, info.chunks[i]);
+        readLength = end - offset;
+      }
+      return readLength;
     }
 
     wasmFS$backends[backend] = {
       // Not asynchronous, but the caller expects a promise.
       allocFile: async (file) => {},
       freeFile: async (file) => {
+        forgetChunks(file);
         wasmFS$JSMemoryRanges[file] = undefined;
       },
       write: async (file, buffer, length, offset) => {
@@ -750,28 +872,7 @@ addToLibrary({
         if (offset < 0 || length <= 0) {
           return 0;
         }
-        try {
-          await getFileRange(file, offset || 0, length);
-        } catch (failedResponse) {
-          return failedResponse.status === 404 ? -{{{ cDefs.ENOENT }}} : -{{{ cDefs.EBADF }}};
-        }
-        var info = wasmFS$JSMemoryRanges[file];
-        length = Math.min(length, info.size - offset);
-        if (length <= 0) {
-          return 0;
-        }
-        var chunkSize = info.chunkSize;
-        var firstChunk = (offset / chunkSize) | 0;
-        var lastChunk = ((offset + length - 1) / chunkSize) | 0;
-        var readLength = 0;
-        for (var i = firstChunk; i <= lastChunk; i++) {
-          var chunkStart = i * chunkSize;
-          var start = Math.max(chunkStart, offset);
-          var end = Math.min(chunkStart + chunkSize, offset + length);
-          HEAPU8.set(info.chunks[i].subarray(start - chunkStart, end - chunkStart), buffer + (start - offset));
-          readLength = end - offset;
-        }
-        return readLength;
+        return whileReading(file, () => readChunks(file, buffer, length, offset));
       },
       getSize: async (file) => {
         try {

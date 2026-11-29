@@ -462,6 +462,153 @@ TEST_CASE("a sound put off at effect volume 0 and released is not loaded later [
     std::filesystem::remove_all(testDirectory);
 }
 
+TEST_CASE("the PC loads a sound when asked and the web at its first play [audio][load]")
+{
+    auto backend = std::make_unique<mu::MiniAudioBackend>();
+#ifdef __EMSCRIPTEN__
+    CHECK(backend->m_putOffUntilPlayed);
+#else
+    CHECK_FALSE(backend->m_putOffUntilPlayed);
+#endif
+}
+
+TEST_CASE("a sound put off until its first play loads and starts when played [audio][load]")
+{
+    auto backend = std::make_unique<mu::MiniAudioBackend>();
+    InitNoDeviceEngine(*backend);
+    backend->m_putOffUntilPlayed = true;
+    const std::filesystem::path testDirectory = CreateMusicAsset();
+    const std::wstring file = (testDirectory / "Data" / "Music" / "track.wav").wstring();
+    constexpr ESound soundId = SOUND_WIND01;
+    const int soundIndex = static_cast<int>(soundId);
+
+    backend->LoadSound(soundId, file.c_str(), 1, false);
+    CHECK_FALSE(backend->m_soundLoaded[soundIndex]);
+    CHECK(backend->m_soundFilesLoaded == 0);
+    CHECK(backend->m_soundLoadsPutOff == 1);
+
+    CHECK(backend->PlaySound(soundId, nullptr, false));
+    CHECK(backend->m_soundLoaded[soundIndex]);
+    CHECK(backend->m_soundFilesLoaded == 1);
+    CHECK(backend->m_soundLoadsPutOff == 1);
+    CHECK(ma_sound_is_playing(&backend->m_sounds[soundIndex][0]));
+
+    backend->Shutdown();
+    std::filesystem::remove_all(testDirectory);
+}
+
+TEST_CASE("a looped sound put off until its first play loops once played [audio][load]")
+{
+    auto backend = std::make_unique<mu::MiniAudioBackend>();
+    InitNoDeviceEngine(*backend);
+    backend->m_putOffUntilPlayed = true;
+    const std::filesystem::path testDirectory = CreateMusicAsset();
+    const std::wstring file = (testDirectory / "Data" / "Music" / "track.wav").wstring();
+    constexpr ESound soundId = SOUND_WIND01;
+    const int soundIndex = static_cast<int>(soundId);
+
+    backend->LoadSound(soundId, file.c_str(), 1, false);
+    CHECK(backend->PlaySound(soundId, nullptr, true));
+    REQUIRE(backend->m_soundLoaded[soundIndex]);
+    CHECK(ma_sound_is_playing(&backend->m_sounds[soundIndex][0]));
+    CHECK(ma_sound_is_looping(&backend->m_sounds[soundIndex][0]));
+
+    backend->Shutdown();
+    std::filesystem::remove_all(testDirectory);
+}
+
+TEST_CASE("the interface's clicks and the hero's hits load when asked where the others wait for their play "
+          "[audio][load]")
+{
+    auto backend = std::make_unique<mu::MiniAudioBackend>();
+    InitNoDeviceEngine(*backend);
+    backend->m_putOffUntilPlayed = true;
+    const std::filesystem::path testDirectory = CreateMusicAsset();
+    const std::wstring file = (testDirectory / "Data" / "Music" / "track.wav").wstring();
+
+    backend->LoadSound(SOUND_CLICK01, file.c_str(), 1, false);
+    backend->LoadSound(SOUND_ATTACK_MELEE_HIT1, file.c_str(), 1, false);
+    backend->LoadSound(SOUND_WIND01, file.c_str(), 1, false);
+    CHECK(backend->m_soundLoaded[static_cast<int>(SOUND_CLICK01)]);
+    CHECK(backend->m_soundLoaded[static_cast<int>(SOUND_ATTACK_MELEE_HIT1)]);
+    CHECK_FALSE(backend->m_soundLoaded[static_cast<int>(SOUND_WIND01)]);
+    CHECK(backend->m_soundFilesLoaded == 2);
+    CHECK(backend->m_soundLoadsPutOff == 1);
+
+    backend->Shutdown();
+    std::filesystem::remove_all(testDirectory);
+}
+
+TEST_CASE("a sound put off until its first play and released is not loaded later [audio][load]")
+{
+    auto backend = std::make_unique<mu::MiniAudioBackend>();
+    InitNoDeviceEngine(*backend);
+    backend->m_putOffUntilPlayed = true;
+    const std::filesystem::path testDirectory = CreateMusicAsset();
+    const std::wstring file = (testDirectory / "Data" / "Music" / "track.wav").wstring();
+    constexpr ESound soundId = SOUND_WIND01;
+
+    backend->LoadSound(soundId, file.c_str(), 1, false);
+    backend->ReleaseSound(soundId);
+    CHECK_FALSE(backend->PlaySound(soundId, nullptr, false));
+    CHECK_FALSE(backend->m_soundLoaded[static_cast<int>(soundId)]);
+    CHECK(backend->m_soundFilesLoaded == 0);
+
+    backend->Shutdown();
+    std::filesystem::remove_all(testDirectory);
+}
+
+TEST_CASE("a 2D sound skips the spatializer and the pitch stage, a 3D one keeps the spatializer [audio][flags]")
+{
+    auto backend = std::make_unique<mu::MiniAudioBackend>();
+    InitNoDeviceEngine(*backend);
+    const std::filesystem::path testDirectory = CreateMusicAsset();
+    const std::wstring file = (testDirectory / "Data" / "Music" / "track.wav").wstring();
+    constexpr ESound flatId = SOUND_WIND01;
+    constexpr ESound placedId = SOUND_RAIN01;
+
+    backend->LoadSound(flatId, file.c_str(), 2, false);
+    backend->LoadSound(placedId, file.c_str(), 2, true);
+    REQUIRE(backend->m_soundLoaded[static_cast<int>(flatId)]);
+    REQUIRE(backend->m_soundLoaded[static_cast<int>(placedId)]);
+    for (int channel = 0; channel < 2; ++channel)
+    {
+        const ma_sound& flat = backend->m_sounds[static_cast<int>(flatId)][channel];
+        const ma_sound& placed = backend->m_sounds[static_cast<int>(placedId)][channel];
+        CHECK_FALSE(ma_sound_is_spatialization_enabled(&flat));
+        CHECK(ma_sound_is_spatialization_enabled(&placed));
+        // The file is decoded to the engine's rate, so miniaudio keeps the pitch stage off.
+        CHECK(flat.engineNode.isPitchDisabled);
+        CHECK(placed.engineNode.isPitchDisabled);
+    }
+
+    backend->Shutdown();
+    std::filesystem::remove_all(testDirectory);
+}
+
+TEST_CASE("on more than two output channels a 2D sound keeps the spatializer [audio][flags]")
+{
+    auto backend = std::make_unique<mu::MiniAudioBackend>();
+    ma_engine_config engineConfig = ma_engine_config_init();
+    engineConfig.noDevice = MA_TRUE;
+    engineConfig.channels = 6;
+    engineConfig.sampleRate = 48000;
+    REQUIRE(ma_engine_init(&engineConfig, &backend->m_engine) == MA_SUCCESS);
+    backend->m_initialized = true;
+    const std::filesystem::path testDirectory = CreateMusicAsset();
+    const std::wstring file = (testDirectory / "Data" / "Music" / "track.wav").wstring();
+    constexpr ESound flatId = SOUND_WIND01;
+
+    backend->LoadSound(flatId, file.c_str(), 1, false);
+    REQUIRE(backend->m_soundLoaded[static_cast<int>(flatId)]);
+    const ma_sound& flat = backend->m_sounds[static_cast<int>(flatId)][0];
+    CHECK(ma_sound_is_spatialization_enabled(&flat));
+    CHECK(flat.engineNode.isPitchDisabled);
+
+    backend->Shutdown();
+    std::filesystem::remove_all(testDirectory);
+}
+
 #ifdef _EDITOR
 namespace
 {

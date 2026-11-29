@@ -1879,6 +1879,19 @@
 1 Data/NPC/magic_shop01b.OZJ
 1 Data/NPC/magic_shop012.OZT
 1 Data/NPC/magic_shop022.OZT
+# Added 2026-11-29 (round 34 E) from a stand run in Lorencia: the Gens NPC Duprian, and the dragons that fly
+# over the map during an event (Engine/AI/GOBoid.cpp, MONSTER_MODEL_DRAGON) with their sounds, read one by
+# one there. Their mBullAttack1.wav is in the late pack (late-files.txt), which map packs leave out.
+1 Data/NPC/duprian.bmd
+1 Data/NPC/duprian_coat.OZJ
+1 Data/NPC/duprian_body.OZJ
+1 Data/NPC/duprian_head.OZJ
+1 Data/Monster/Monster32.bmd
+1 Data/Monster/drr_01.OZJ
+1 Data/Monster/drr_02.OZJ
+1 Data/Monster/drr_03.OZJ
+1 Data/Sound/mYeti1.wav
+1 Data/Sound/mYetiDie.wav
 2 Data/NPC/magic_shop01b.OZJ
 2 Data/NPC/magic_shop022.OZT
 2 Data/NPC/magic_shop012.OZT
@@ -1913,6 +1926,12 @@
 # Added 2026-11-21 (round 32): Lahap's second texture (npc_mulyak.bmd names it; the trace saw it first under
 # NpcClerk.bmd), read one by one in Devias when the monster preload makes him on a computer
 3 Data/NPC/receiptnpc_2.OZT
+# Added 2026-11-29 (round 34 E): the mercenary guild's Tersia (MONSTER_MERCENARY_GUILD_FELICIA) in Devias, her
+# model read one by one there, with the textures it names (model-files.txt)
+3 Data/NPC/tersia.bmd
+3 Data/NPC/seta.OZJ
+3 Data/NPC/setb.OZT
+3 Data/NPC/terhead.OZJ
 4 Data/Object1/Butterfly01.bmd
 4 Data/Object1/Butterfly.OZT
 4 Data/NPC/warp01.bmd

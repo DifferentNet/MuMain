@@ -14,6 +14,7 @@
 #include "stdafx.h"
 
 #include "DSPlaySound.h"
+#include "Audio/MapSoundSlots.h"
 #include "Core/Platform/IPlatformAudio.h"
 #include "Data/GameConfig/GameConfig.h"
 #ifdef _EDITOR
@@ -22,6 +23,7 @@
 
 void LoadWaveFile(ESound bufferId, const wchar_t* filename, int maxChannel, bool enable3D)
 {
+    Audio::MapSoundSlots::Instance().NoteLoad(bufferId);
     if (g_platformAudio != nullptr)
     {
         g_platformAudio->LoadSound(bufferId, filename, maxChannel, enable3D);
