@@ -36,9 +36,12 @@ struct Sources
     // E and R: the pad drinks them with RT held (UI/HUD/GamepadControls).
     int potionsE = 0;
     int potionsR = 0;
-    // What Q and W hold (UI/Mobile/PotionKind.h).
+    // What Q and W hold (UI/Mobile/PotionKind.h); and E and R, which the phone HUD shows while they hold
+    // anything (round 34).
     int potionKindQ = 0;
     int potionKindW = 0;
+    int potionKindE = 0;
+    int potionKindR = 0;
     std::chrono::steady_clock::time_point potionsCountedAt{};
     // The EXP percentage in tenths of a percent (427 for 42.7 %); -1 before the first.
     int expTenths = -1;
@@ -63,9 +66,14 @@ struct Model
     Rml::String potionWCount;
     Rml::String potionECount;
     Rml::String potionRCount;
-    // The kind of potion on Q and W (UI::Mobile::PotionKind as int): the buttons are tinted by it.
+    // The kind of potion on Q, W, E and R (UI::Mobile::PotionKind as int): the buttons are tinted by it.
     int potionQKind = 0;
     int potionWKind = 0;
+    int potionEKind = 0;
+    int potionRKind = 0;
+    // Whether the phone HUD shows E and R (UI::Mobile::ShowsSparePotion, round 34).
+    bool potionEShown = false;
+    bool potionRShown = false;
     // Free stat points, or master points, to spend: a "+" on the level's circle (PointsToSpend()).
     bool pointsAlert = false;
     // The EXP line's percentage with one decimal ("42.7%"), the phone HUD's text beside the line, and after a minute

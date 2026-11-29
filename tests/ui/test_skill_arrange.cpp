@@ -165,3 +165,26 @@ TEST_CASE("the pages cover every entry, one at least [ui][skill-arrange]")
     CHECK(SkillArrange::PageCount(25, 12) == 3);
     CHECK(SkillArrange::PageCount(5, 0) == 1);
 }
+
+TEST_CASE("round 34: with both sets holding skills the buttons show the page turned to [ui][skill-arrange]")
+{
+    CHECK_FALSE(SkillArrange::ShowsUpperSet(false, false, true, true));
+    CHECK(SkillArrange::ShowsUpperSet(true, false, true, true));
+    // Turned this session or kept from an earlier one: the same.
+    CHECK(SkillArrange::ShowsUpperSet(true, true, true, true));
+    CHECK_FALSE(SkillArrange::ShowsUpperSet(false, true, true, true));
+}
+
+TEST_CASE("round 34: with one set empty the old rule picks, unless the page was turned by hand [ui][skill-arrange]")
+{
+    // The upper set alone holds skills: shown, whatever page was kept.
+    CHECK(SkillArrange::ShowsUpperSet(false, false, false, true));
+    CHECK(SkillArrange::ShowsUpperSet(true, false, false, true));
+    // The lower set alone: the lower page, even if the upper one was kept.
+    CHECK_FALSE(SkillArrange::ShowsUpperSet(true, false, true, false));
+    // Nothing on either: the lower page.
+    CHECK_FALSE(SkillArrange::ShowsUpperSet(true, false, false, false));
+    // Turned by hand to an empty page: it stays, so the picker can fill it.
+    CHECK(SkillArrange::ShowsUpperSet(true, true, true, false));
+    CHECK_FALSE(SkillArrange::ShowsUpperSet(false, true, false, true));
+}

@@ -71,4 +71,19 @@ enum class LeftPress : std::uint8_t
 // How far the finger playing the mouse is from where it landed, in window pixels: which way a drag
 // set off when it began.
 [[nodiscard]] SDL_FPoint MoveFromLanding();
+
+// A left click a touch control makes in a finger's stead (Attack talking to an NPC, UI/HUD/TouchTalk),
+// a step a frame, so the game reads the moved pointer before the button: Point puts the pointer at a
+// window pixel, Press and Release push the left button there as a finger's tap (LastLeftPress() says
+// Tap), and Leave takes the pointer off the window again. Point and Press do nothing and say false while
+// a finger plays the mouse (a gesture under way or a button held: the click would break it); Leave then
+// leaves the pointer to that finger. Release always lets go: its press went out.
+enum class ControlClick : std::uint8_t
+{
+    Point,
+    Press,
+    Release,
+    Leave,
+};
+bool ClickForControl(SDL_Window* window, ControlClick step, float x, float y);
 } // namespace Core::Input::Touch::Pointer

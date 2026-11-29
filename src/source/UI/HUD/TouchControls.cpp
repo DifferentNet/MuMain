@@ -7,6 +7,7 @@
 #include "Core/Input/GamepadLayout.h"
 #include "Core/Input/KeyBindingsRuntime.h"
 #include "Core/Input/TouchInput.h"
+#include "Core/Platform/GameWindow.h"
 #include "Core/Utilities/StringUtils.h"
 #include "Data/GameConfig/GameConfig.h"
 #include "Engine/Object/ZzzCharacter.h"
@@ -30,11 +31,13 @@
 #include "UI/HUD/PadHub.h"
 #include "UI/HUD/SkillList.h"
 #include "UI/HUD/Skills/SkillTooltip.h"
+#include "UI/HUD/TouchTalk.h"
 #include "UI/Inventory/QuickEquip.h"
 #include "UI/Mobile/FollowThrough.h"
 #include "UI/Mobile/HeroFrame.h"
 #include "UI/Mobile/InterfaceMode.h"
 #include "UI/Mobile/PhoneHudLayout.h"
+#include "UI/Mobile/PotionKind.h"
 #include "UI/Mobile/SocialActions.h"
 #include "UI/Mobile/SkillArrange.h"
 #include "UI/Mobile/TouchTarget.h"
@@ -311,6 +314,8 @@ enum ControlId : int
     MenuBackdropControl = FirstMenuItemControl + MenuItemCount,
     // The Skills button beside the skill buttons: it opens the skill picker.
     SkillEditControl,
+    // Round 34, above Skills on a phone: turns the skill buttons to their other page (hotkeys 1-5, or 6-9 and 0).
+    SkillPageControl,
     // The skill picker: the screen around it (a tap there shuts it), its panel (a tap between its
     // buttons does nothing), its buttons and the skills of the page it shows.
     PickerBackdropControl,
@@ -410,6 +415,8 @@ const char* ControlElement(int control)
         return "tc_menu_backdrop";
     case SkillEditControl:
         return "tc_skill_edit";
+    case SkillPageControl:
+        return "tc_skill_page";
     case PickerBackdropControl:
         return "tc_picker_backdrop";
     case PickerPanelControl:
@@ -607,6 +614,13 @@ struct ControlsModel
     Rml::String pickerNoSkillsLabel;
     Rml::String padChooseLabel;
     Rml::String skillsLabel;
+    // Round 34: the page the skill buttons show, on the page button ("1-5" or "6-0").
+    Rml::String skillPageLabel;
+    // Round 34: a finger's tap on Attack would talk to an NPC now (UI/HUD/TouchTalk): it reads so.
+    bool attackTalks = false;
+    // Round 34: the spare potions E and R stand beside Q and W, the hero frame leaving no room above them
+    // (UI::Mobile::SpareRowFitsAbove).
+    bool potionsBeside = false;
     // The Social panel: open, the players around, the hint over the actions, the actions offered (off
     // with no player chosen), the window buttons, and the pad's highlight (its element's id).
     bool socialOpen = false;
@@ -723,6 +737,9 @@ void BindModel(Rml::DataModelConstructor& c, ControlsModel& model)
     c.Bind("picker_no_skills_label", &model.pickerNoSkillsLabel);
     c.Bind("pad_choose_label", &model.padChooseLabel);
     c.Bind("skills_label", &model.skillsLabel);
+    c.Bind("skill_page_label", &model.skillPageLabel);
+    c.Bind("attack_talks", &model.attackTalks);
+    c.Bind("potions_beside", &model.potionsBeside);
 
     auto social = c.RegisterStruct<SocialEntry>();
     social.RegisterMember("id", &SocialEntry::id);
@@ -1094,15 +1111,19 @@ int HitTest(float x, float y)
     if (Inside(g_boxes[HeroControl], x, y, 0.f))
         return HeroControl;
     // The buttons before the joystick's area, which they stand in. The Skills button takes a finger
-    // inside it, but a thumb between it and the skill buttons it lies beside casts.
+    // inside it, but a thumb between it and the skill buttons it lies beside casts; the page button
+    // above it the same.
     static constexpr auto Buttons = WithOfferLast(ControlRange<HeroControl - 1, AttackControl>());
     static_assert(Buttons.back() == OfferControl);
     for (const float margin : {0.f, slop})
     {
         if (const int button = ClosestControl(Buttons, x, y, margin); button != Touch::NoControl)
             return button;
-        if (Inside(g_boxes[SkillEditControl], x, y, margin))
-            return SkillEditControl;
+        for (const int beside : {SkillEditControl, SkillPageControl})
+        {
+            if (Inside(g_boxes[beside], x, y, margin))
+                return beside;
+        }
     }
     return Inside(g_boxes[StickControl], x, y, 0.f) ? StickControl : Touch::NoControl;
 }
@@ -1213,7 +1234,8 @@ void FollowNeighbours(Rml::ElementDocument* document)
     edges.heroBottom = hero.bottom;
     edges.potionsTop = screenHeight;
     edges.potionsRight = hero.left;
-    for (const char* potion : {"tc_potion_q", "tc_potion_w"})
+    // Q and W, and on a phone E and R while they show (round 34): above Q and W, or beside them.
+    for (const char* potion : {"tc_potion_q", "tc_potion_w", "tc_potion_e", "tc_potion_r"})
     {
         const ControlBox box = BoxOf(document, potion);
         if (!box.shown)
@@ -1232,12 +1254,13 @@ void FollowNeighbours(Rml::ElementDocument* document)
     for (int slot = 0; slot < SkillButtons; ++slot)
         keepLeftOf(g_boxes[FirstSkillControl + slot]);
     keepLeftOf(g_boxes[SkillEditControl]);
+    keepLeftOf(g_boxes[SkillPageControl]);
     // The buttons the party's cards, the chat and the world labels keep clear of (MeasureBoxes() laid
-    // them out this frame): 2 potions + 7 + the skill buttons, within Edges::MaxControls. The quick equip
+    // them out this frame): 4 potions + 8 + the skill buttons, within Edges::MaxControls. The quick equip
     // chip counts while it shows (over the skill arc, where the cards' column may reach).
-    static_assert(2 + 7 + SkillButtons <= UI::Mobile::PhoneHudLayout::Edges::MaxControls);
-    constexpr std::array<int, 6> ClearOf{AttackControl, PickupControl, AutoControl, TargetControl, SkillEditControl,
-                                         OfferControl};
+    static_assert(4 + 8 + SkillButtons <= UI::Mobile::PhoneHudLayout::Edges::MaxControls);
+    constexpr std::array<int, 7> ClearOf{AttackControl,    PickupControl,    AutoControl, TargetControl,
+                                         SkillEditControl, SkillPageControl, OfferControl};
     for (const int control : ClearOf)
         edges.KeepClearOf(g_boxes[control]);
     edges.KeepClearOf(BoxOf(document, "tc_names"));
@@ -1280,6 +1303,8 @@ struct BoxesMeasure
     unsigned potionsShown = 0;
     int heroWidth = 0;
     bool fingers = false;
+    // The spare potion buttons beside Q and W rather than above them (round 34, SyncSparePotions).
+    bool potionsBeside = false;
     // Frames still measured at once after such a change: the new layout may only show on the next.
     int eagerFrames = 0;
 };
@@ -1344,6 +1369,8 @@ void SyncOffer(ControlsModel& model)
     SyncLabel(model.offerDoLabel, I18N::Game::TouchOfferEquip, "offer_do_label");
 }
 
+int AttackTalkNpc(bool fresh);
+
 // The labels follow the language a few times a second, and the PK switch at once: some thirty
 // conversions a frame were work a slow phone's frame could do without.
 void SyncLabels(ControlsModel& model)
@@ -1368,7 +1395,13 @@ void SyncLabels(ControlsModel& model)
     if (!pkChanged && s_labelsAt >= 0.0 && now >= s_labelsAt && now - s_labelsAt < LabelSeconds)
         return;
     s_labelsAt = now;
-    SyncLabel(model.attackLabel, pk ? I18N::Game::TouchAttackPk : I18N::Game::TouchAttack, "attack_label");
+    // Round 34: Attack says Talk (and looks it, #tc_attack.talk) while a tap on it would talk to an NPC; a click
+    // under way keeps what it showed.
+    const bool talks = UI::HUD::TouchTalk::IsClicking() ? model.attackTalks : AttackTalkNpc(false) >= 0;
+    SetField(model.attackTalks, talks, "attack_talks");
+    SyncLabel(model.attackLabel,
+              talks ? I18N::Game::TouchTalk : (pk ? I18N::Game::TouchAttackPk : I18N::Game::TouchAttack),
+              "attack_label");
     SyncLabel(model.pickupLabel, I18N::Game::TouchPickUp, "pickup_label");
     SyncLabel(model.autoLabel, I18N::Game::TouchAuto, "auto_label");
     SyncLabel(model.targetLabel, I18N::Game::TouchNextTarget, "target_label");
@@ -1426,12 +1459,66 @@ bool AnySkillOn(bool upper)
     return false;
 }
 
+// Round 34: the page the phone's skill buttons were turned to with the page button, as kept for the
+// character it was read for (GameConfig [TouchSkillPage]).
+struct SkillPage
+{
+    std::wstring character;
+    bool upper = false;
+    // Turned this session: the page stays even while it holds nothing (SkillArrange::ShowsUpperSet).
+    bool byHand = false;
+};
+SkillPage g_skillPage;
+
+// Whether the page button turns the skill buttons: only where fingers drive the phone's HUD, the one
+// place it shows (touch_controls.rcss). Elsewhere, a pad alone too, the buttons keep the old rule.
+bool TurnsSkillPages()
+{
+    return Touch::IsEnabled() && UI::Mobile::ReplacesPcHud();
+}
+
+// The page kept for the hero in the world, read again as another character comes in.
+void FollowSkillPageOwner()
+{
+    const wchar_t* name = Hero != nullptr ? Hero->ID : L"";
+    if (g_skillPage.character == name)
+        return;
+    g_skillPage.character = name;
+    g_skillPage.upper = GameConfig::GetInstance().GetTouchSkillUpperPage(g_skillPage.character);
+    g_skillPage.byHand = false;
+}
+
 // The skill buttons stand for the hotkeys 1-5, or for 6-9 and 0 while 1-5 hold nothing and those do.
 // The PC bar's set follows the current skill instead, and a cast of the MU Helper's turned the
-// buttons over under the player's thumb.
+// buttons over under the player's thumb. On a phone with both sets holding skills, the page the
+// player turned to (round 34).
 bool ChooseUpperSet()
 {
-    return !AnySkillOn(false) && AnySkillOn(true);
+    const bool lowerHolds = AnySkillOn(false);
+    const bool upperHolds = AnySkillOn(true);
+    if (!TurnsSkillPages())
+        return !lowerHolds && upperHolds;
+    FollowSkillPageOwner();
+    return SkillArrange::ShowsUpperSet(g_skillPage.upper, g_skillPage.byHand, lowerHolds, upperHolds);
+}
+
+// The page button's label: the page shown.
+void SyncSkillPageLabel(ControlsModel& model)
+{
+    SetField(model.skillPageLabel, Rml::String(g_upperSet ? "6-0" : "1-5"), "skill_page_label");
+}
+
+// Round 34: the page button turns the skill buttons to the other page, kept for the character at once.
+// Their icons, cooldowns and the skill picker follow g_upperSet.
+void FlipSkillPage(ControlsModel& model)
+{
+    FollowSkillPageOwner();
+    g_skillPage.upper = !g_upperSet;
+    g_skillPage.byHand = true;
+    GameConfig::GetInstance().SetTouchSkillUpperPage(g_skillPage.character, g_skillPage.upper);
+    g_upperSet = g_skillPage.upper;
+    SyncSkillPageLabel(model);
+    PlayBuffer(SOUND_CLICK01);
 }
 
 // The hotkey a skill button stands for.
@@ -1578,6 +1665,19 @@ bool IsDialogOpen()
     return UI::Dialogs::Modal::IsOpen();
 }
 
+// Round 34: the NPC a finger's tap on Attack talks to (UI/HUD/TouchTalk), -1 for none: never with a dialog or one
+// of the game's windows up, nor while the last click is under way. `fresh` as for TouchTalk::NpcToTalkTo.
+int AttackTalkNpc(bool fresh)
+{
+    if (!Touch::IsEnabled() || IsDialogOpen() || UI::HUD::GamepadControls::IsGameWindowOpen() ||
+        UI::HUD::TouchTalk::IsClicking())
+        return -1;
+    return UI::HUD::TouchTalk::NpcToTalkTo(fresh);
+}
+
+// Attack's last finger press clicked an NPC: the finger still on it does not attack (UpdateActions).
+bool g_attackTalked = false;
+
 // Whether a finger landed on the control or the pad pressed it since the last frame; reading forgets it.
 bool TakePress(int control)
 {
@@ -1595,10 +1695,11 @@ bool IsHeld(int control)
 }
 
 // The buttons that light while pressed: Attack, the skills, Pick up, Auto, Target, Menu, Social, the
-// key buttons (the potions, Loot, the top row) and Skills.
+// key buttons (the potions, Loot, the top row), Skills and the page button.
 bool LightsWhenPressed(int control)
 {
-    return (control >= AttackControl && control < FirstMenuItemControl) || control == SkillEditControl;
+    return (control >= AttackControl && control < FirstMenuItemControl) || control == SkillEditControl ||
+           control == SkillPageControl;
 }
 
 // The presses each lit control had when last looked at (apart from TakePress()'s count, which the
@@ -2245,6 +2346,7 @@ void UpdatePicker(ControlsModel& model)
     const bool menu = TakePress(MenuControl);
     TakePress(PickerPanelControl);
     TakePress(SkillEditControl);
+    TakePress(SkillPageControl);
     if (done || menu)
         PlayBuffer(SOUND_CLICK01);
     if (backdrop || done || menu || IsDialogOpen())
@@ -2632,11 +2734,27 @@ void UpdateActions(ControlsModel& model)
 {
     using GameLogic::Touch::Progress;
     const double now = Now();
+    // Round 34: a finger's tap on Attack with nothing to fight clicks the NPC near, as the pad's A does on its own
+    // (GamepadControls, PlayContextA): the game walks there and talks. A press of the pad's leaves Attack as it was.
+    const bool fingerPressedAttack = Touch::Control(AttackControl).presses != g_seenPresses[AttackControl];
     if (TakePress(AttackControl))
     {
-        g_follow.Press(AttackControl, now);
+        const int npc = fingerPressedAttack ? AttackTalkNpc(true) : -1;
+        if (npc >= 0 && UI::HUD::TouchTalk::Start(Core::Platform::GameWindow(), npc))
+        {
+            // The newest tap: an action still owed would walk the hero off the way to the NPC.
+            g_follow.Drop();
+            g_attackTalked = true;
+        }
+        else
+        {
+            g_follow.Press(AttackControl, now);
+            g_attackTalked = false;
+        }
         g_pressedAt[AttackControl] = now;
     }
+    if (!Touch::Control(AttackControl).held)
+        g_attackTalked = false;
 
     for (int slot = 0; slot < SkillButtons; ++slot)
     {
@@ -2703,7 +2821,9 @@ void UpdateActions(ControlsModel& model)
     }
     for (const int control : {AttackControl, PickupControl})
     {
-        if (IsHeld(control))
+        // The finger that talked stays on Attack: no attack until it lifts (the pad's hold still counts).
+        const bool talkHeld = control == AttackControl && g_attackTalked && !g_pad.held[AttackControl];
+        if (IsHeld(control) && !talkHeld)
             held[heldCount++] = control;
     }
     GameLogic::Touch::HoldHelperForButtons(owed != UI::Mobile::FollowThrough::None || heldCount > 0);
@@ -2741,6 +2861,8 @@ void UpdateButtons(ControlsModel& model)
     UpdateActions(model);
     if (TakePress(SkillEditControl))
         OpenPicker(model, SlotToSet());
+    if (TakePress(SkillPageControl))
+        FlipSkillPage(model);
 
     if (TakePress(AutoControl))
     {
@@ -2944,6 +3066,25 @@ int HeroWidth(Rml::ElementDocument* document)
     return static_cast<int>(std::lround(element->GetBox().GetSize(Rml::BoxArea::Border).x));
 }
 
+// Round 34: the spare potion buttons E and R stand above Q and W where that row fits under the hero frame, with
+// four units clear, else beside them (UI/Mobile/PotionKind.h, SpareRowFitsAbove): read off the boxes the last
+// frame laid out, so a change of the Button size or the screen moves them a frame later. Only where fingers drive
+// the phone's HUD, the one place the spare row shows (touch_controls.rcss).
+void SyncSparePotions(Rml::ElementDocument* document, ControlsModel& model)
+{
+    if (!model.fingers || !UI::Mobile::ReplacesPcHud())
+        return;
+    const ControlBox hero = BoxOf(document, "tc_hero");
+    const ControlBox q = BoxOf(document, "tc_potion_q");
+    if (!hero.shown || !q.shown)
+        return;
+    constexpr float ClearUnits = 4.f;
+    const float unit = UI::Mobile::TouchUnit::Pixels();
+    const bool fits =
+        UI::Mobile::SpareRowFitsAbove(hero.bottom, q.top, unit, UI::Mobile::TouchUnit::GetPercent(), ClearUnits * unit);
+    SetField(model.potionsBeside, !fits, "potions_beside");
+}
+
 // Whether this frame measures the boxes (MeasureBoxesNow): every frame while a panel of the controls is
 // open, on the frames after a change of the layout or the windows, else four times a second; between
 // those a finger or the pad's A reads them fresh (EnsureBoxes). The quick equip chip showing, hiding or
@@ -2968,7 +3109,8 @@ bool IsMeasureDue(Rml::ElementDocument* document, const ControlsModel& model)
                                screen.y != g_measure.screenHeight || skillSlots != g_measure.skillSlots ||
                                offerShown != g_measure.offerShown || (offerShown && offerTextChanged) ||
                                potionsShown != g_measure.potionsShown || heroWidth != g_measure.heroWidth ||
-                               model.fingers != g_measure.fingers || g_windowsChanged;
+                               model.fingers != g_measure.fingers || model.potionsBeside != g_measure.potionsBeside ||
+                               g_windowsChanged;
     g_measure.quickOpen = model.quickOpen;
     g_measure.screenWidth = screen.x;
     g_measure.screenHeight = screen.y;
@@ -2977,6 +3119,7 @@ bool IsMeasureDue(Rml::ElementDocument* document, const ControlsModel& model)
     g_measure.potionsShown = potionsShown;
     g_measure.heroWidth = heroWidth;
     g_measure.fingers = model.fingers;
+    g_measure.potionsBeside = model.potionsBeside;
     if (layoutChanged)
         g_measure.eagerFrames = EagerFramesAfterChange;
     const bool eager = g_measure.eagerFrames > 0;
@@ -3043,6 +3186,8 @@ void ShowSocialPanel()
 
 void Update()
 {
+    // An NPC's click Attack started goes on a step a frame, however the controls went (round 34).
+    UI::HUD::TouchTalk::Update(Core::Platform::GameWindow());
     // The MU Helper's stand-down for the action buttons runs out a second after they stop, however
     // the controls went (UpdateActions() renews it while they act).
     GameLogic::Touch::HoldHelperForButtons(false);
@@ -3100,6 +3245,7 @@ void Update()
     GameLogic::Touch::SetControlsShown(true);
     ControlsModel& model = g_View.GetModel();
     g_upperSet = ChooseUpperSet();
+    SyncSkillPageLabel(model);
     SayNewSkills(true);
     // The pad's pointer aims only while it plays the pointer (a window open); in the world the right
     // stick picks the target instead (UI/HUD/GamepadControls).
@@ -3143,6 +3289,7 @@ void Update()
     SyncUnderWindow(document, model.menuOpen || model.pickerOpen || model.socialOpen, model.pickerOpen);
     WarmOpenedPanels(document, model);
     UI::Mobile::HeroFrame::Sync(model.hero, [](const char* field) { g_View.MarkDirty(field); });
+    SyncSparePotions(document, model);
     const bool due = IsMeasureDue(document, model);
 
     // The pad lights the PC's pad row too: X held shows before the skill animates.

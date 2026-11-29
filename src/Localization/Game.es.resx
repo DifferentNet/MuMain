@@ -14603,4 +14603,8 @@
   <data name="IncreaseMaxAgPercentD" xml:space="preserve">
     <value>Aumentar máx. AG +%d%%</value>
   </data>
+  <!-- Round 34 -->
+  <data name="TouchTalk" xml:space="preserve">
+    <value>Hablar</value>
+  </data>
 </root>
