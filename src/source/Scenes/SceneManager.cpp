@@ -108,6 +108,7 @@ extern CTimer* g_pTimer;
 extern DWORD g_dwMouseUseUIID;
 extern wchar_t GrabFileName[256];
 extern CHARACTER* Hero;
+extern BOOL g_bGameServerConnected;
 extern int HeroTile;
 extern bool Destroy;
 extern double WorldTime;
@@ -834,6 +835,10 @@ static bool ReconnectServerListLink()
     g_ErrorReport.WriteCurrentTime();
     g_ConsoleDebug->Write(MCD_NORMAL, L"Server list link closed - connecting again");
 
+    // A game server's link that dropped before its hello comes here too (still REQUEST_JOIN_SERVER): the new
+    // link is the connect server's, and CheckHack's 20 s ping, which follows g_bGameServerConnected, must not
+    // go out on it (the connect server drops a link that sends it), as in CLoginWin::CancelLogin.
+    g_bGameServerConnected = FALSE;
     // The closed link stays SocketClient until the new one replaces it: code reads SocketClient unchecked.
     Connection* closed = SocketClient;
     g_LoginWin.ConnectConnectionServer(false);
