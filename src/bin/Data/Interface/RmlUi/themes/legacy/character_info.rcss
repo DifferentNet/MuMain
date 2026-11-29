@@ -354,3 +354,45 @@
 	#panel .info-btn-advstats { left: 173px; }
 	#panel .info-btn-titles { left: 223px; }
 }
+
+/* ---- Grand button (round 34) ----
+   On phones, with Grand Resets (the model's grand_enabled, #panel.grand), a sixth button at the row's end opens the
+   Grand Reset shop (/grshop; the shop links to the Grand stat points): its label in the small empty button art
+   (newui_btn_empty_very_small), counter-scaled and shrunk to the box (.native-fit-small). PCs never show it. With the
+   Pet button six finger-size buttons share the 290-wide row: 40 wide, 4 apart, 15, 59, 103, 147, 191, 235. Without
+   it the row keeps its 44-wide buttons 50 apart and the Grand button takes the next place: 23, 73, 123, 173, 223. */
+@spritesheet chainfo-btn-grand-sheet {
+	src: "../../../newui_btn_empty_very_small.tga";
+	chainfo-btn-grand-up: 0px 0px 53px 23px;
+	chainfo-btn-grand-down: 0px 46px 53px 23px;
+}
+.info-btn-grand { display: none; decorator: image(chainfo-btn-grand-up); }
+.info-btn-grand:active { decorator: image(chainfo-btn-grand-down); }
+.info-btn-grand-text {
+	position: absolute;
+	left: 0;
+	top: 50%;
+	width: calc(100% * var(--root-scale));
+	transform-origin: left center;
+	transform: translateY(-50%) scale(calc(1 / var(--root-scale, 1)));
+	text-align: center;
+	font-weight: bold;
+	color: #ffffff;
+	pointer-events: none;
+}
+@media (theme: mobile) {
+	#panel.grand .info-btn-grand { display: block; }
+	#panel.grand #btn_exit, #panel.grand .info-btn { width: 40px; }
+	#panel.grand #btn_exit { left: 15px; }
+	#panel.grand .info-btn-quest { left: 59px; }
+	#panel.grand .info-btn-pet { left: 103px; }
+	#panel.grand .info-btn-advstats { left: 147px; }
+	#panel.grand .info-btn-titles { left: 191px; }
+	#panel.grand .info-btn-grand { left: 235px; }
+	#panel.grand.no-pet #btn_exit, #panel.grand.no-pet .info-btn { width: 44px; }
+	#panel.grand.no-pet #btn_exit { left: 23px; }
+	#panel.grand.no-pet .info-btn-quest { left: 73px; }
+	#panel.grand.no-pet .info-btn-advstats { left: 123px; }
+	#panel.grand.no-pet .info-btn-titles { left: 173px; }
+	#panel.grand.no-pet .info-btn-grand { left: 223px; }
+}

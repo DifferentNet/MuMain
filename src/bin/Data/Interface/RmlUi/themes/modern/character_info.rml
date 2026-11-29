@@ -18,7 +18,8 @@
 	     CMyInventory, this window has no live-3D icon to paint behind, so the whole forged-dialog
 	     look lives directly in this one foreground document instead of a separate background
 	     context. Keep ids/data-model/event-callback names in sync with ../../character_info.rml. -->
-	<div id="panel" data-model="character_info" data-class-adv-view="advanced_view" data-class-no-pet="!pet_enabled">
+	<div id="panel" data-model="character_info" data-class-adv-view="advanced_view" data-class-no-pet="!pet_enabled"
+	     data-class-grand="grand_enabled">
 		<div class="modern-shell-edge"></div>
 		<div class="modern-groove"></div>
 
@@ -126,6 +127,11 @@
 		<div id="btn_titles" class="modern-icon-btn-px chainfo-btn-titles" data-event-click="chainfo_click_titles"
 		     data-attr-data-hint="titles_tooltip">
 			<span class="modern-icon-btn-glyph-px">T</span>
+		</div>
+		<!-- The phone view's Grand button, with Grand Resets only (#panel.grand): /grshop opens the Grand Reset shop. -->
+		<div id="btn_grand" class="modern-icon-btn-px chainfo-btn-grand" data-event-click="chainfo_click_grand"
+		     data-attr-data-hint="grand_tooltip">
+			<span class="modern-icon-btn-glyph-px">G</span>
 		</div>
 		<div id="frame_corner_close" data-event-click="window_close"></div>
 	</div>

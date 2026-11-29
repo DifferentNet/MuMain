@@ -14603,4 +14603,197 @@
   <data name="IncreaseMaxAgPercentD" xml:space="preserve">
     <value>Aumentar máx. AG +%d%%</value>
   </data>
+  <!-- Round 34 -->
+  <data name="GrandShopFilterAll" xml:space="preserve">
+    <value>Todos</value>
+  </data>
+  <data name="GrandShopFilterWizard" xml:space="preserve">
+    <value>DW</value>
+  </data>
+  <data name="GrandShopFilterKnight" xml:space="preserve">
+    <value>DK</value>
+  </data>
+  <data name="GrandShopFilterElf" xml:space="preserve">
+    <value>Elfa</value>
+  </data>
+  <data name="GrandShopFilterGladiator" xml:space="preserve">
+    <value>MG</value>
+  </data>
+  <data name="GrandShopFilterLord" xml:space="preserve">
+    <value>DL</value>
+  </data>
+  <data name="GrandShopStatsButton" xml:space="preserve">
+    <value>Puntos Grand</value>
+  </data>
+  <data name="GrandShopRandomOptions" xml:space="preserve">
+    <value>Suerte, opción y bono ancient se sortean al comprar</value>
+  </data>
+  <data name="GrandStatsTitle" xml:space="preserve">
+    <value>Puntos de estadística Grand</value>
+  </data>
+  <data name="GrandStatsCounts" xml:space="preserve">
+    <value>Grand Resets: %d, %ls puntos cada uno</value>
+  </data>
+  <data name="GrandStatsPoints" xml:space="preserve">
+    <value>Puntos: %ls, libres: %ls</value>
+  </data>
+  <data name="GrandStatsNoAnswer" xml:space="preserve">
+    <value>El servidor no envía los datos de los puntos Grand.</value>
+  </data>
+  <data name="GrandStatsHeadStat" xml:space="preserve">
+    <value>Estadística</value>
+  </data>
+  <data name="GrandStatsHeadInvested" xml:space="preserve">
+    <value>Puestos</value>
+  </data>
+  <data name="GrandStatsHeadAdd" xml:space="preserve">
+    <value>Añadir</value>
+  </data>
+  <data name="GrandStatsStrength" xml:space="preserve">
+    <value>Fuerza</value>
+  </data>
+  <data name="GrandStatsAgility" xml:space="preserve">
+    <value>Agilidad</value>
+  </data>
+  <data name="GrandStatsVitality" xml:space="preserve">
+    <value>Vitalidad</value>
+  </data>
+  <data name="GrandStatsEnergy" xml:space="preserve">
+    <value>Energía</value>
+  </data>
+  <data name="GrandStatsCommand" xml:space="preserve">
+    <value>Dominio</value>
+  </data>
+  <data name="GrandStatsAll" xml:space="preserve">
+    <value>Todo</value>
+  </data>
+  <data name="GrandStatsApply" xml:space="preserve">
+    <value>Aplicar</value>
+  </data>
+  <data name="GrandStatsResetAll" xml:space="preserve">
+    <value>Restablecer</value>
+  </data>
+  <data name="GrandStatsShop" xml:space="preserve">
+    <value>Tienda Grand</value>
+  </data>
+  <data name="GrandStatsNothing" xml:space="preserve">
+    <value>Escribe cuántos puntos poner en una estadística.</value>
+  </data>
+  <data name="GrandStatsTooMany" xml:space="preserve">
+    <value>Solo hay %ls puntos libres.</value>
+  </data>
+  <data name="GrandStatsResetConfirm" xml:space="preserve">
+    <value>¿Quitar los %ls puntos Grand de las estadísticas? Volverán a estar libres.</value>
+  </data>
+  <data name="GrandStatsResetAccept" xml:space="preserve">
+    <value>Restablecer</value>
+  </data>
+  <data name="GmPanelModeAncient" xml:space="preserve">
+    <value>Ancient</value>
+  </data>
+  <data name="GmPanelAncClass" xml:space="preserve">
+    <value>Clase</value>
+  </data>
+  <data name="GmPanelAncClassAll" xml:space="preserve">
+    <value>Todas</value>
+  </data>
+  <data name="GmPanelAncClassDw" xml:space="preserve">
+    <value>DW</value>
+  </data>
+  <data name="GmPanelAncClassDk" xml:space="preserve">
+    <value>DK</value>
+  </data>
+  <data name="GmPanelAncClassElf" xml:space="preserve">
+    <value>Elfa</value>
+  </data>
+  <data name="GmPanelAncClassMg" xml:space="preserve">
+    <value>MG</value>
+  </data>
+  <data name="GmPanelAncClassDl" xml:space="preserve">
+    <value>DL</value>
+  </data>
+  <data name="GmPanelAncClassOther" xml:space="preserve">
+    <value>otras</value>
+  </data>
+  <data name="GmPanelAncTop" xml:space="preserve">
+    <value>Top</value>
+  </data>
+  <data name="GmPanelAncRowLine" xml:space="preserve">
+    <value>%ls, %d piezas</value>
+  </data>
+  <data name="GmPanelAncSets" xml:space="preserve">
+    <value>Sets: %d</value>
+  </data>
+  <data name="GmPanelAncNoSets" xml:space="preserve">
+    <value>No hay sets para esta clase</value>
+  </data>
+  <data name="GmPanelAncBack" xml:space="preserve">
+    <value>Atrás</value>
+  </data>
+  <data name="GmPanelAncPicked" xml:space="preserve">
+    <value>Elegidas %d de %d (clic en una pieza)</value>
+  </data>
+  <data name="GmPanelAncBonus" xml:space="preserve">
+    <value>Bono</value>
+  </data>
+  <data name="GmPanelAncWhole" xml:space="preserve">
+    <value>Set completo</value>
+  </data>
+  <data name="GmPanelAncWhat" xml:space="preserve">
+    <value>%ls +%d, %d de %d piezas</value>
+  </data>
+  <data name="GmPanelAncMakeTitle" xml:space="preserve">
+    <value>Crear %ls: %d de %d piezas</value>
+  </data>
+  <data name="SoloKalimaTierKalima" xml:space="preserve">
+    <value>Kalima %d</value>
+  </data>
+  <data name="CharInfoGrandButton" xml:space="preserve">
+    <value>Grand</value>
+  </data>
+  <data name="GrandShopTitle" xml:space="preserve">
+    <value>Tienda del Grand Reset</value>
+  </data>
+  <data name="GrandShopAsking" xml:space="preserve">
+    <value>Consultando al servidor...</value>
+  </data>
+  <data name="GrandShopNoAnswer" xml:space="preserve">
+    <value>El servidor no envía los datos de la tienda del Grand Reset.</value>
+  </data>
+  <data name="GrandShopMarks" xml:space="preserve">
+    <value>Marcas Grand: %ls</value>
+  </data>
+  <data name="GrandShopTopMark" xml:space="preserve">
+    <value>top</value>
+  </data>
+  <data name="GrandShopJewelRow" xml:space="preserve">
+    <value>Jewel of Ancient</value>
+  </data>
+  <data name="GrandShopPrice" xml:space="preserve">
+    <value>%ls marcas</value>
+  </data>
+  <data name="GrandShopBuy" xml:space="preserve">
+    <value>Comprar</value>
+  </data>
+  <data name="GrandShopBoundNote" xml:space="preserve">
+    <value>Todos los objetos de esta tienda quedan vinculados a la cuenta (Bound to account): no se pueden intercambiar, vender en la tienda personal ni en la subasta, tirar ni guardar en el banco de joyas; el baúl, la Chaos Machine y la venta a un NPC están permitidos.</value>
+  </data>
+  <data name="GrandShopNotSafeZone" xml:space="preserve">
+    <value>Solo se puede comprar en una zona segura.</value>
+  </data>
+  <data name="GrandShopNoMarks" xml:space="preserve">
+    <value>No tienes suficientes Marcas Grand.</value>
+  </data>
+  <data name="GrandShopWorking" xml:space="preserve">
+    <value>Esperando al servidor...</value>
+  </data>
+  <data name="GrandShopPickSet" xml:space="preserve">
+    <value>Elige un set a la izquierda.</value>
+  </data>
+  <data name="GrandShopNoLines" xml:space="preserve">
+    <value>Nada a la venta.</value>
+  </data>
+  <data name="GrandShopConfirm" xml:space="preserve">
+    <value>¿Comprar %ls por %ls Marcas Grand?</value>
+  </data>
 </root>

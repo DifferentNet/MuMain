@@ -152,11 +152,15 @@
 #gs_marks { width: calc(376px * var(--root-scale)); }
 
 /* Phones: taller set rows, taller pieces and a bigger Buy button for a finger (the panes scroll, scroll-pane in
-   grand_shop.rml); the piece's name and price are fitted narrower in C++ (PHONE_ITEM_NAME_WIDTH). */
+   grand_shop.rml); the piece's name and price are fitted narrower in C++ (PHONE_ITEM_NAME_WIDTH). The class filter is
+   34 tall (52 to 86), so the panes and the icons' target start at 90 and are 16 shorter (to 270, above the warning at
+   276); C++ draws each icon into its own .gs-icon box and crops it to #gs_items, so the icons follow. */
 @media (theme: mobile) {
 	.gs-set { height: calc(36px * var(--root-scale)); margin-bottom: calc(3px * var(--root-scale)); }
 	.gs-piece { height: calc(46px * var(--root-scale)); }
 	.gs-buy { width: calc(64px * var(--root-scale)); height: calc(40px * var(--root-scale)); }
-	.gs-filter { height: calc(20px * var(--root-scale)); }
+	.gs-filter { height: calc(34px * var(--root-scale)); }
+	.gs-items { top: 90px; height: 180px; }
+	#gs_sets, #gs_pieces { top: 90px; height: calc(180px * var(--root-scale)); }
 	.gs-stats { height: 34px; bottom: 6px; }
 }

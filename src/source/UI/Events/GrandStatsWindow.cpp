@@ -12,6 +12,7 @@
 #include "Core/Utilities/StringUtils.h"
 #include "Render/RmlUi/RmlUiRuntime.h"
 #include "Render/Text/CUIRenderText.h"
+#include "UI/Mobile/InterfaceMode.h"
 #include "UI/RmlBridge/RmlDocumentVisibility.h"
 #include "UI/RmlBridge/RmlNativeTextSize.h"
 #include "UI/RmlBridge/RmlNumericInputFilter.h"
@@ -91,13 +92,39 @@ GrandStatsLine MakeLine(const std::wstring& text, int width, bool bold = false)
                                              static_cast<float>(width))};
 }
 
+// The widths the texts are fitted to: the PC ones, or on a phone the wider panel's (grand_stats.rcss's phone block).
+struct LayoutWidths
+{
+    int window;
+    int content;
+    int statName;
+    int invested;
+    int smallButton;
+    int wideButton;
+    int button;
+    int shopButton;
+};
+
+LayoutWidths CurrentWidths()
+{
+    if (UI::Mobile::IsPhoneView())
+        return {CGrandStatsWindow::PHONE_WINDOW_WIDTH,       CGrandStatsWindow::PHONE_CONTENT_WIDTH,
+                CGrandStatsWindow::PHONE_STAT_NAME_WIDTH,    CGrandStatsWindow::INVESTED_WIDTH,
+                CGrandStatsWindow::PHONE_SMALL_BUTTON_WIDTH, CGrandStatsWindow::PHONE_WIDE_BUTTON_WIDTH,
+                CGrandStatsWindow::BUTTON_WIDTH,             CGrandStatsWindow::SHOP_BUTTON_WIDTH};
+    return {CGrandStatsWindow::WINDOW_WIDTH,       CGrandStatsWindow::CONTENT_WIDTH,
+            CGrandStatsWindow::STAT_NAME_WIDTH,    CGrandStatsWindow::INVESTED_WIDTH,
+            CGrandStatsWindow::SMALL_BUTTON_WIDTH, CGrandStatsWindow::WIDE_BUTTON_WIDTH,
+            CGrandStatsWindow::BUTTON_WIDTH,       CGrandStatsWindow::SHOP_BUTTON_WIDTH};
+}
+
 // The text on lines of the content's width, maxLines at most (the last one takes the rest, shrunk to fit).
-std::vector<GrandStatsLine> MakeWrapped(const std::wstring& text, size_t maxLines)
+std::vector<GrandStatsLine> MakeWrapped(const std::wstring& text, size_t maxLines, int width)
 {
     if (text.empty())
         return {};
     g_pRenderText->SetFont(g_hFont);
-    auto parts = WrapTextToWidth(text, CGrandStatsWindow::CONTENT_WIDTH, [](const wchar_t* part, size_t length)
+    auto parts = WrapTextToWidth(text, width, [](const wchar_t* part, size_t length)
                                  { return g_pRenderText->MeasureText(part, static_cast<int>(length)).cx; });
     while (parts.size() > maxLines && parts.size() >= 2)
     {
@@ -106,7 +133,7 @@ std::vector<GrandStatsLine> MakeWrapped(const std::wstring& text, size_t maxLine
     }
     std::vector<GrandStatsLine> lines;
     for (const auto& part : parts)
-        lines.push_back(MakeLine(part, CGrandStatsWindow::CONTENT_WIDTH));
+        lines.push_back(MakeLine(part, width));
     return lines;
 }
 
@@ -502,9 +529,11 @@ void mu::ui::window::CGrandStatsWindow::SyncRmlModel()
 void mu::ui::window::CGrandStatsWindow::SyncContent()
 {
     const auto& state = Stats::Window();
+    const LayoutWidths widths = CurrentWidths();
     GrandStatsRmlModel updated;
-    updated.title = MakeLine(I18N::Game::GrandStatsTitle, WINDOW_WIDTH, true);
-    updated.shopLabel = MakeLine(I18N::Game::GrandStatsShop, SHOP_BUTTON_WIDTH, true);
+    std::wstring whyNot;
+    updated.title = MakeLine(I18N::Game::GrandStatsTitle, widths.window, true);
+    updated.shopLabel = MakeLine(I18N::Game::GrandStatsShop, widths.shopButton, true);
     updated.hasInfo = state.HasInfo();
     updated.rows.resize(Stats::StatCount);
     if (updated.hasInfo)
@@ -513,38 +542,40 @@ void mu::ui::window::CGrandStatsWindow::SyncContent()
         const bool busy = state.IsBusy(Stats::State::Clock::now());
         updated.counts = MakeLine(Printf(I18N::Game::GrandStatsCounts, info.grandResets,
                                          Thousands(info.pointsPerGrandReset).c_str()),
-                                  CONTENT_WIDTH, true);
+                                  widths.content, true);
         updated.points = MakeLine(Printf(I18N::Game::GrandStatsPoints, Thousands(info.total).c_str(),
                                          Thousands(info.free).c_str()),
-                                  CONTENT_WIDTH);
+                                  widths.content);
         updated.hasCommand = info.canCommand;
         updated.canChange = info.canChange && !busy;
         updated.canReset = updated.canChange && InvestedSum(info) > 0;
-        updated.headStat = MakeLine(I18N::Game::GrandStatsHeadStat, STAT_NAME_WIDTH);
-        updated.headInvested = MakeLine(I18N::Game::GrandStatsHeadInvested, INVESTED_WIDTH);
-        updated.headAdd = MakeLine(I18N::Game::GrandStatsHeadAdd, CONTENT_WIDTH - STAT_NAME_WIDTH - INVESTED_WIDTH);
+        updated.headStat = MakeLine(I18N::Game::GrandStatsHeadStat, widths.statName);
+        updated.headInvested = MakeLine(I18N::Game::GrandStatsHeadInvested, widths.invested);
+        updated.headAdd = MakeLine(I18N::Game::GrandStatsHeadAdd, widths.content - widths.statName - widths.invested);
         for (int i = 0; i < Stats::StatCount; ++i)
-            updated.rows[static_cast<size_t>(i)] = {MakeLine(StatName(i), STAT_NAME_WIDTH),
-                                                    MakeLine(Thousands(info.invested[static_cast<size_t>(i)]), INVESTED_WIDTH, true)};
-        updated.plus100Label = MakeLine(L"+100", SMALL_BUTTON_WIDTH, true);
-        updated.plus1000Label = MakeLine(L"+1000", WIDE_BUTTON_WIDTH, true);
-        updated.allLabel = MakeLine(I18N::Game::GrandStatsAll, SMALL_BUTTON_WIDTH, true);
-        updated.applyLabel = MakeLine(I18N::Game::GrandStatsApply, BUTTON_WIDTH, true);
-        updated.resetLabel = MakeLine(I18N::Game::GrandStatsResetAll, BUTTON_WIDTH, true);
-        if (!info.canChange && !info.whyNot.empty())
-            updated.whyNot = MakeWrapped(info.whyNot, MaxWhyNotLines);
+            updated.rows[static_cast<size_t>(i)] = {
+                MakeLine(StatName(i), widths.statName),
+                MakeLine(Thousands(info.invested[static_cast<size_t>(i)]), widths.invested, true)};
+        updated.plus100Label = MakeLine(L"+100", widths.smallButton, true);
+        updated.plus1000Label = MakeLine(L"+1000", widths.wideButton, true);
+        updated.allLabel = MakeLine(I18N::Game::GrandStatsAll, widths.smallButton, true);
+        updated.applyLabel = MakeLine(I18N::Game::GrandStatsApply, widths.button, true);
+        updated.resetLabel = MakeLine(I18N::Game::GrandStatsResetAll, widths.button, true);
+        if (!info.canChange)
+            whyNot = info.whyNot;
     }
     else
     {
         const bool waiting = std::chrono::steady_clock::now() - m_openedAt < AnswerTimeout;
-        updated.counts = MakeLine(waiting ? I18N::Game::GrandShopAsking : I18N::Game::GrandStatsNoAnswer, CONTENT_WIDTH);
+        updated.counts =
+            MakeLine(waiting ? I18N::Game::GrandShopAsking : I18N::Game::GrandStatsNoAnswer, widths.content);
     }
     updated.fieldPx = UI::RmlBridge::NativeTextPx(UI::Scaling::FontRole::Normal);
-    SyncFoot(updated);
+    SyncFoot(updated, whyNot);
     PublishModel(updated);
 }
 
-void mu::ui::window::CGrandStatsWindow::SyncFoot(GrandStatsRmlModel& updated) const
+void mu::ui::window::CGrandStatsWindow::SyncFoot(GrandStatsRmlModel& updated, const std::wstring& whyNot) const
 {
     const auto& state = Stats::Window();
     std::wstring text;
@@ -559,7 +590,20 @@ void mu::ui::window::CGrandStatsWindow::SyncFoot(GrandStatsRmlModel& updated) co
         kind = m_hintKind;
     }
 
-    updated.hint = MakeWrapped(text, MaxHintLines);
+    // On a phone both share PHONE_FOOT_LINES: why changes are off keeps a line for the hint when there is one, and the
+    // hint takes the lines left (MakeWrapped shrinks a longer text onto its last line).
+    const int width = CurrentWidths().content;
+    if (UI::Mobile::IsPhoneView())
+    {
+        constexpr size_t footLines = PHONE_FOOT_LINES;
+        updated.whyNot = MakeWrapped(whyNot, text.empty() ? footLines : footLines - 1, width);
+        updated.hint = MakeWrapped(text, footLines - updated.whyNot.size(), width);
+    }
+    else
+    {
+        updated.whyNot = MakeWrapped(whyNot, MaxWhyNotLines, width);
+        updated.hint = MakeWrapped(text, MaxHintLines, width);
+    }
     updated.hintKind = kind;
 }
 

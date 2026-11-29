@@ -95,6 +95,9 @@ namespace mu::ui::window
         void RmlClickAdvancedStats();
         // The fifth button: the titles window (UI/Events/TitlesWindow.h) beside this one, or closes it.
         void RmlClickTitles();
+        // The phone view's Grand button (only with Grand Resets): "/grshop", the server opens the Grand Reset shop,
+        // which links to the Grand stat points.
+        void RmlClickGrand();
 
     private:
         // The stats with a "+": the Dark Lord's command too.
@@ -138,6 +141,7 @@ namespace mu::ui::window
             bool canLevelUp = false;   // CharacterAttribute->LevelUpPoint > 0
             bool showCharisma = false; // base class == CLASS_DARK_LORD
             bool petEnabled = false;   // CPetInfoWindow::IsAvailable(): the Pet button shows only then
+            bool grandEnabled = false; // GameLogic::GrandResetCount::Own() > 0: the phone's Grand button shows then
 
             // CHARACTER::PK, not a colour: the theme decides what each outlaw level looks like.
             Rml::String nameText;
@@ -180,6 +184,8 @@ namespace mu::ui::window
 
             // Set once at Create() -- static tooltip text; the close and quest ones also after a key binding change.
             Rml::String exitTooltip, questTooltip, petTooltip, masterLevelTooltip, advancedStatsTooltip, titlesTooltip;
+            // The Grand button's label and tooltip, set once at Create() as well.
+            Rml::String grandLabel, grandTooltip;
             // The stat "+" buttons' tooltip (a click adds 1, a right click opens the menu of more), shown only to a
             // mouse: on touch and pad the hold / R3 opens the menu and their help says so.
             Rml::String statButtonTooltip;

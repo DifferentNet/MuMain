@@ -118,9 +118,23 @@
 #sk_power, #sk_ticket, #sk_runs { width: calc(166px * var(--root-scale)); }
 
 /* MU Moldova: the phone view (theme flag "mobile"): rows, checkboxes and the button a finger can take (the pane's
-   height and scrolling are #sk_list's own, above). */
+   height and scrolling are #sk_list's own, above). A one-line tier row is 12 + 12 + 12 + 1 = 37 reference px, a curse
+   row 5 + 26 + 5 = 36 round its 26 px box (loot_filter.rcss's phone checkbox), the whole row still the tap target.
+   Long lines wrap in the scrolling pane instead of running past it. Enter starts right of the exit button's phone hit
+   box (docked_panel_frame.rcss pads it), as #tm_enter does. */
 @media (theme: mobile) {
-	.sk-tier, .sk-curse { padding: calc(4px * var(--root-scale)) calc(4px * var(--root-scale)); }
-	.sk-check { width: calc(14px * var(--root-scale)); height: calc(14px * var(--root-scale)); }
-	#sk_enter { height: calc(42px * var(--root-scale)); }
+	.sk-tier { padding: calc(12px * var(--root-scale)) calc(4px * var(--root-scale)); }
+	.sk-curse { padding: calc(5px * var(--root-scale)) calc(4px * var(--root-scale)); }
+	.sk-check {
+		width: calc(26px * var(--root-scale));
+		height: calc(26px * var(--root-scale));
+		margin-right: calc(8px * var(--root-scale));
+	}
+	.sk-tier-title, .sk-tier-detail, .sk-record { white-space: normal; }
+	.sk-curse-text { flex: 1 1 auto; white-space: normal; }
+	#sk_enter {
+		margin-left: calc(46px * var(--root-scale));
+		width: calc(120px * var(--root-scale));
+		height: calc(42px * var(--root-scale));
+	}
 }

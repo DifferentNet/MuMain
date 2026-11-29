@@ -22,6 +22,7 @@ namespace mu::ui::window
 // of the chat (GameLogic/Events/TierMaps.h). Docked right like the other NPC windows; tier_maps.rml draws it.
 class CTierMapsWindow : public CObject
 {
+public:
     enum eLAYOUT
     {
         // The widths the texts are fitted to (reference px; the theme places them), as tier_maps.rcss lays them out.
@@ -30,9 +31,11 @@ class CTierMapsWindow : public CObject
         ROW_WIDTH = 162,
         CP_WIDTH = 34,
         CP_GAP = 12, // the row is 158 px inside its padding (162 - 4): keep a gap between the name and the CP
+        // On a phone the lines in the scrolling list wrap (tier_maps.rcss's phone block): its 4 px scroll bar and
+        // the 4 px of padding ROW_WIDTH and CONTENT_WIDTH leave out (the tier rows', the members') come off them.
+        SCROLLBAR_ROOM = 8,
     };
 
-public:
     static constexpr float LayerDepth = UI::RmlBridge::ForegroundPanelLayerDepth;
 
     CTierMapsWindow();

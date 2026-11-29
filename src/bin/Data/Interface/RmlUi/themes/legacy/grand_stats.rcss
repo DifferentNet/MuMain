@@ -126,12 +126,31 @@
 .gst-title { width: calc(100% * var(--root-scale)); }
 #gst_counts, #gst_points { width: calc(336px * var(--root-scale)); }
 
-/* Phones: taller rows, fields and buttons for a finger. */
+/* Phones: a wider panel (420; CGrandStatsWindow::PHONE_* fits the texts to it) with rows, fields and buttons for a
+   finger: rows 44, fields and buttons 40 tall, the buttons 48 / 52 / 48 wide with 8 between them, Apply and Reset 42;
+   the name column 92 wide, room for the longest stat name (ru "Командование", de "Beweglichkeit"). The row is
+   2 + 92 + 60 + 8 + 60 + 8 + 48 + 8 + 52 + 8 + 48 + 2 = 396, the content's width. The column heads are left out, so
+   the five rows (1 apart) and the buttons (2 + 42 + 2) end at 74 + 5 * 45 + 46 = 345; the hint and why changes
+   are off share the two lines left (CGrandStatsWindow::PHONE_FOOT_LINES). An 11 px line at the smallest dock
+   scale the phone view gives (0.6125, a 821x294 screen) takes about 20.1 reference px, so they end by 386,
+   above the exit button's hit box (387) and the shop button (392). */
 @media (theme: mobile) {
-	.gst-row { height: calc(34px * var(--root-scale)); margin-bottom: calc(3px * var(--root-scale)); }
-	.gst-head { height: calc(18px * var(--root-scale)); }
-	.gst-field, .gst-btn { height: calc(30px * var(--root-scale)); }
-	.gst-field { line-height: calc(28px * var(--root-scale)); }
-	.gst-btn-action { height: calc(36px * var(--root-scale)); }
-	.gst-shop { height: 34px; bottom: 6px; }
+	#panel { width: 420px; }
+	#gst_body { --flow-w: 396px; }
+	#gst_counts, #gst_points { width: calc(396px * var(--root-scale)); }
+	.gst-head { display: none; }
+	.gst-row { height: calc(44px * var(--root-scale)); margin-bottom: calc(1px * var(--root-scale)); }
+	.gst-name { width: calc(92px * var(--root-scale)); }
+	.gst-field {
+		width: calc(60px * var(--root-scale));
+		height: calc(40px * var(--root-scale));
+		line-height: calc(38px * var(--root-scale));
+		margin-left: calc(8px * var(--root-scale));
+	}
+	.gst-btn { height: calc(40px * var(--root-scale)); margin-left: calc(8px * var(--root-scale)); }
+	.gst-btn-small { width: calc(48px * var(--root-scale)); }
+	.gst-btn-wide { width: calc(52px * var(--root-scale)); }
+	.gst-actions { margin: calc(2px * var(--root-scale)) 0 calc(2px * var(--root-scale)) 0; }
+	.gst-btn-action { height: calc(42px * var(--root-scale)); }
+	.gst-shop { height: 34px; bottom: 6px; left: 288px; }
 }

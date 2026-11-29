@@ -14572,4 +14572,227 @@
   <data name="UpdateRequiredLine2" xml:space="preserve">
     <value>або завантажте її на сайті skynet-mu.net</value>
   </data>
+  <!-- Round 34 -->
+  <data name="GrandShopFilterAll" xml:space="preserve">
+    <value>Усі</value>
+  </data>
+  <data name="GrandShopFilterWizard" xml:space="preserve">
+    <value>DW</value>
+  </data>
+  <data name="GrandShopFilterKnight" xml:space="preserve">
+    <value>DK</value>
+  </data>
+  <data name="GrandShopFilterElf" xml:space="preserve">
+    <value>Ельф</value>
+  </data>
+  <data name="GrandShopFilterGladiator" xml:space="preserve">
+    <value>MG</value>
+  </data>
+  <data name="GrandShopFilterLord" xml:space="preserve">
+    <value>DL</value>
+  </data>
+  <data name="GrandShopStatsButton" xml:space="preserve">
+    <value>Очки Гранду</value>
+  </data>
+  <data name="GrandShopRandomOptions" xml:space="preserve">
+    <value>Удача, опція і бонус древньої речі — випадково при купівлі</value>
+  </data>
+  <data name="GrandStatsTitle" xml:space="preserve">
+    <value>Очки Гранду</value>
+  </data>
+  <data name="GrandStatsCounts" xml:space="preserve">
+    <value>Гранд-ресетів: %d, по %ls очок за кожен</value>
+  </data>
+  <data name="GrandStatsPoints" xml:space="preserve">
+    <value>Очок: %ls, вільно: %ls</value>
+  </data>
+  <data name="GrandStatsNoAnswer" xml:space="preserve">
+    <value>Сервер не надсилає дані очок Гранду.</value>
+  </data>
+  <data name="GrandStatsHeadStat" xml:space="preserve">
+    <value>Стат</value>
+  </data>
+  <data name="GrandStatsHeadInvested" xml:space="preserve">
+    <value>Вкладено</value>
+  </data>
+  <data name="GrandStatsHeadAdd" xml:space="preserve">
+    <value>Додати</value>
+  </data>
+  <data name="GrandStatsStrength" xml:space="preserve">
+    <value>Сила</value>
+  </data>
+  <data name="GrandStatsAgility" xml:space="preserve">
+    <value>Спритність</value>
+  </data>
+  <data name="GrandStatsVitality" xml:space="preserve">
+    <value>Життєздатність</value>
+  </data>
+  <data name="GrandStatsEnergy" xml:space="preserve">
+    <value>Енергія</value>
+  </data>
+  <data name="GrandStatsCommand" xml:space="preserve">
+    <value>Командування</value>
+  </data>
+  <data name="GrandStatsAll" xml:space="preserve">
+    <value>Усі</value>
+  </data>
+  <data name="GrandStatsApply" xml:space="preserve">
+    <value>Вкласти</value>
+  </data>
+  <data name="GrandStatsResetAll" xml:space="preserve">
+    <value>Скинути</value>
+  </data>
+  <data name="GrandStatsShop" xml:space="preserve">
+    <value>Магазин Гранду</value>
+  </data>
+  <data name="GrandStatsNothing" xml:space="preserve">
+    <value>Впишіть, скільки очок вкласти в стат.</value>
+  </data>
+  <data name="GrandStatsTooMany" xml:space="preserve">
+    <value>Вільно лише %ls очок.</value>
+  </data>
+  <data name="GrandStatsResetConfirm" xml:space="preserve">
+    <value>Повернути всі %ls очок Гранду зі статів? Вони знову стануть вільними.</value>
+  </data>
+  <data name="GrandStatsResetAccept" xml:space="preserve">
+    <value>Скинути</value>
+  </data>
+  <data name="GmPanelModeAncient" xml:space="preserve">
+    <value>Древні</value>
+  </data>
+  <data name="GmPanelAncClass" xml:space="preserve">
+    <value>Клас</value>
+  </data>
+  <data name="GmPanelAncClassAll" xml:space="preserve">
+    <value>Усі</value>
+  </data>
+  <data name="GmPanelAncClassDw" xml:space="preserve">
+    <value>ДВ</value>
+  </data>
+  <data name="GmPanelAncClassDk" xml:space="preserve">
+    <value>ДК</value>
+  </data>
+  <data name="GmPanelAncClassElf" xml:space="preserve">
+    <value>Ельф</value>
+  </data>
+  <data name="GmPanelAncClassMg" xml:space="preserve">
+    <value>МГ</value>
+  </data>
+  <data name="GmPanelAncClassDl" xml:space="preserve">
+    <value>ДЛ</value>
+  </data>
+  <data name="GmPanelAncClassOther" xml:space="preserve">
+    <value>інші</value>
+  </data>
+  <data name="GmPanelAncTop" xml:space="preserve">
+    <value>Топ</value>
+  </data>
+  <data name="GmPanelAncRowLine" xml:space="preserve">
+    <value>%ls, речей: %d</value>
+  </data>
+  <data name="GmPanelAncSets" xml:space="preserve">
+    <value>Сетів: %d</value>
+  </data>
+  <data name="GmPanelAncNoSets" xml:space="preserve">
+    <value>Немає сетів для цього класу</value>
+  </data>
+  <data name="GmPanelAncBack" xml:space="preserve">
+    <value>Назад</value>
+  </data>
+  <data name="GmPanelAncPicked" xml:space="preserve">
+    <value>Вибрано %d з %d (клік по речі)</value>
+  </data>
+  <data name="GmPanelAncBonus" xml:space="preserve">
+    <value>Бонус</value>
+  </data>
+  <data name="GmPanelAncWhole" xml:space="preserve">
+    <value>Увесь сет</value>
+  </data>
+  <data name="GmPanelAncWhat" xml:space="preserve">
+    <value>%ls +%d, %d з %d речей</value>
+  </data>
+  <data name="GmPanelAncMakeTitle" xml:space="preserve">
+    <value>Створити %ls: %d з %d речей</value>
+  </data>
+  <data name="SoloKalimaTierKalima" xml:space="preserve">
+    <value>Каліма %d</value>
+  </data>
+  <data name="BoundToCharacter" xml:space="preserve">
+    <value>Прив'язано до цього персонажа</value>
+  </data>
+  <data name="IncreaseStrengthPercentD" xml:space="preserve">
+    <value>Збільшити силу +%d%%</value>
+  </data>
+  <data name="IncreaseAgilityPercentD" xml:space="preserve">
+    <value>Збільшити спритність +%d%%</value>
+  </data>
+  <data name="IncreaseEnergyPercentD" xml:space="preserve">
+    <value>Збільшити енергію +%d%%</value>
+  </data>
+  <data name="IncreaseStaminaPercentD" xml:space="preserve">
+    <value>Збільшити витривалість +%d%%</value>
+  </data>
+  <data name="IncreaseCommandPercentD" xml:space="preserve">
+    <value>Збільшити командування +%d%%</value>
+  </data>
+  <data name="IncreaseMaxManaPercentD" xml:space="preserve">
+    <value>Збільшити макс. ману +%d%%</value>
+  </data>
+  <data name="IncreaseMaxAgPercentD" xml:space="preserve">
+    <value>Збільшити макс. AG +%d%%</value>
+  </data>
+  <data name="CharInfoGrandButton" xml:space="preserve">
+    <value>Гранд</value>
+  </data>
+  <data name="GrandShopTitle" xml:space="preserve">
+    <value>Магазин Гранд-ресету</value>
+  </data>
+  <data name="GrandShopAsking" xml:space="preserve">
+    <value>Запитую сервер...</value>
+  </data>
+  <data name="GrandShopNoAnswer" xml:space="preserve">
+    <value>Сервер не надсилає дані магазину Гранд-ресету.</value>
+  </data>
+  <data name="GrandShopMarks" xml:space="preserve">
+    <value>Знаки Гранду: %ls</value>
+  </data>
+  <data name="GrandShopTopMark" xml:space="preserve">
+    <value>топ</value>
+  </data>
+  <data name="GrandShopJewelRow" xml:space="preserve">
+    <value>Jewel of Ancient</value>
+  </data>
+  <data name="GrandShopPrice" xml:space="preserve">
+    <value>%ls зн.</value>
+  </data>
+  <data name="GrandShopBuy" xml:space="preserve">
+    <value>Купити</value>
+  </data>
+  <data name="GrandShopBoundNote" xml:space="preserve">
+    <value>Усі речі цього магазину прив'язані до акаунта (Bound to account): їх не можна передати, продати в особистому магазині чи на аукціоні, викинути або покласти в банк каменів; можна сховище, хаос-машину і продаж NPC.</value>
+  </data>
+  <data name="GrandShopBoundToAccount" xml:space="preserve">
+    <value>Прив'язано до акаунта</value>
+  </data>
+  <data name="GrandShopNotTransferable" xml:space="preserve">
+    <value>Не можна передати; сховище можна</value>
+  </data>
+  <data name="GrandShopNotSafeZone" xml:space="preserve">
+    <value>Купувати можна лише в безпечній зоні.</value>
+  </data>
+  <data name="GrandShopNoMarks" xml:space="preserve">
+    <value>Не вистачає Знаків Гранду.</value>
+  </data>
+  <data name="GrandShopWorking" xml:space="preserve">
+    <value>Чекаю відповідь сервера...</value>
+  </data>
+  <data name="GrandShopPickSet" xml:space="preserve">
+    <value>Оберіть сет ліворуч.</value>
+  </data>
+  <data name="GrandShopNoLines" xml:space="preserve">
+    <value>Нічого не продається.</value>
+  </data>
+  <data name="GrandShopConfirm" xml:space="preserve">
+    <value>Купити %ls за %ls Знаків Гранду?</value>
+  </data>
 </root>

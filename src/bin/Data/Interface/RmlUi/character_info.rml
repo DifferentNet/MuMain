@@ -15,7 +15,8 @@
 	     being enlarged. Positions and box
 	     widths stay in reference px; each leaf's transform-origin (character_info.rcss) keeps it
 	     anchored to the edge or centre its text is aligned to. -->
-	<div id="panel" data-model="character_info" data-class-adv-view="advanced_view" data-class-no-pet="!pet_enabled">
+	<div id="panel" data-model="character_info" data-class-adv-view="advanced_view" data-class-no-pet="!pet_enabled"
+	     data-class-grand="grand_enabled">
 		<div class="frame-piece frame-top"></div>
 		<div class="frame-piece frame-left"></div>
 		<div class="frame-piece frame-right"></div>
@@ -137,7 +138,8 @@
 			<span class="native-fit native-fit-small" data-for="line : advanced_defense_lines" data-class-boosted="line.source == 'boosted'">{{line.text}}</span>
 		</div>
 
-		<!-- Bottom action row: shared close button plus Quest/Pet/Master-Level/advanced stats/titles shortcuts. -->
+		<!-- Bottom action row: shared close button plus Quest/Pet/Master-Level/advanced stats/titles shortcuts, and on
+		     phones, with Grand Resets (#panel.grand), the Grand button: /grshop opens the Grand Reset shop. -->
 		<div id="btn_exit" class="info-btn info-btn-exit" data-event-click="window_close" data-attr-data-hint="exit_tooltip">
 			<span class="btn-exit-label">×</span>
 		</div>
@@ -149,6 +151,10 @@
 		     data-attr-data-hint="advstats_tooltip"></div>
 		<div id="btn_titles" class="info-btn info-btn-titles" data-event-click="chainfo_click_titles"
 		     data-attr-data-hint="titles_tooltip"></div>
+		<div id="btn_grand" class="info-btn info-btn-grand" data-event-click="chainfo_click_grand"
+		     data-attr-data-hint="grand_tooltip">
+			<div class="counter-scaled info-btn-grand-text" data-style-font-size="text_px + 'px'"><span class="native-fit native-fit-small">{{grand_label}}</span></div>
+		</div>
 		<div id="frame_corner_close" data-event-click="window_close"></div>
 	</div>
 </body>

@@ -81,8 +81,26 @@
 #tm_title { width: calc(100% * var(--root-scale)); }
 #tm_today, #tm_power, #tm_ticket, #tm_reset { width: calc(166px * var(--root-scale)); }
 
-/* Phones: taller tier rows and a taller enter button for a finger. */
+/* Phones: taller tier rows and a taller enter button for a finger. Ten tiers and a party of five no longer fit the
+   432-tall panel at phone text size, so the tiers, the note and the members (#tm_rows) get a fixed height and scroll
+   (wheel, finger; solo_kalima.rcss's #sk_list recipe), and the hint and the enter button (#tm_foot) stay right under
+   them: the button at 94 + 260 + 5 + 12 + 4 = 375 to 417, beside the exit button's phone hit box (x 5 to 57), not on
+   it. In the scrolling rows long lines wrap instead of running past the pane. On PCs both boxes flow as one list. */
 @media (theme: mobile) {
+	#tm_rows {
+		height: calc(260px * var(--root-scale));
+		overflow: hidden auto;
+		pointer-events: auto;
+	}
+	#tm_rows scrollbarvertical { width: 4px; }
+	#tm_rows scrollbarvertical slidertrack { decorator: none; background-color: rgba(255, 255, 255, 20); }
+	#tm_rows scrollbarvertical sliderbar { decorator: none; height: auto; min-height: 24px; background-color: rgba(255, 220, 120, 150); }
+	#tm_rows scrollbarvertical sliderarrowdec, #tm_rows scrollbarvertical sliderarrowinc { height: 0; }
 	.tm-tier { padding: calc(4px * var(--root-scale)) calc(4px * var(--root-scale)); }
-	#tm_enter { height: calc(42px * var(--root-scale)); }
+	.tm-tier-title, .tm-tier-detail, .tm-note, .tm-member { white-space: normal; }
+	#tm_enter {
+		margin-left: calc(46px * var(--root-scale));
+		width: calc(120px * var(--root-scale));
+		height: calc(42px * var(--root-scale));
+	}
 }
