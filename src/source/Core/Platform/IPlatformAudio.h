@@ -30,6 +30,10 @@ public:
     virtual void StopSound(ESound buffer, bool resetPosition) = 0;
     virtual void AllStopSound() = 0;
     virtual void ReleaseSound(ESound buffer) = 0;
+    // A world change's release of a sound the old map loaded (MapManager.cpp, Audio::MapSoundSlots): where
+    // the backend loads sounds at their first play (the web), a loaded one lets its samples go and loads
+    // again at its next play; elsewhere it stays loaded. Unlike ReleaseSound it never silences the slot.
+    virtual void UnloadUntilPlayed(ESound /*buffer*/) {}
     virtual void Set3DSoundPosition() = 0;
     virtual void SetVolume(ESound buffer, long vol) = 0;
     virtual void SetMasterVolume(long vol) = 0;
