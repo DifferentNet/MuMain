@@ -13791,7 +13791,7 @@
     <value>Make %d resets</value>
   </data>
   <data name="BattlePassQuestEvents" xml:space="preserve">
-    <value>Take part in %d events: Blood Castle, Devil Square, Chaos Castle, a PvP event, a rift, the world boss or a ranked duel</value>
+    <value>Take part in %d events: Blood Castle, Devil Square, Chaos Castle, a PvP event, a rift, the world boss, a ranked duel or Kundun's Lair</value>
   </data>
   <data name="BattlePassQuestMap" xml:space="preserve">
     <value>Kill %d monsters in %ls</value>
@@ -13821,7 +13821,7 @@
     <value>Get %d Suspicious Scraps of Paper</value>
   </data>
   <data name="BattlePassQuestBosses" xml:space="preserve">
-    <value>Kill %d bosses: Kalima, White Wizard, Nightmare or Tier Maps</value>
+    <value>Kill %d bosses: Kalima, White Wizard, Nightmare, Selupan, Medusa, Balgass, the world boss or Tier Maps</value>
   </data>
   <data name="BattlePassQuestBigEvent" xml:space="preserve">
     <value>Take part in Nightmare, Kanturu, Crywolf or Castle Siege</value>
@@ -13831,6 +13831,15 @@
   </data>
   <data name="BattlePassQuestCraft" xml:space="preserve">
     <value>Craft %d items: wings, a chaos weapon, Fenrir or any item to +14</value>
+  </data>
+  <data name="BattlePassQuestLair" xml:space="preserve">
+    <value>Clear Kundun's Lair</value>
+  </data>
+  <data name="BattlePassQuestLairTier" xml:space="preserve">
+    <value>Clear Kundun's Lair tier %d</value>
+  </data>
+  <data name="BattlePassQuestGrandReset" xml:space="preserve">
+    <value>Make a Grand Reset</value>
   </data>
   <data name="BattlePassQuestTier" xml:space="preserve">
     <value>Clear Tier %d</value>
@@ -13857,7 +13866,7 @@
     <value>Play %d days of the season</value>
   </data>
   <data name="BattlePassQuestEventOne" xml:space="preserve">
-    <value>Take part in an event: Blood Castle, Devil Square, Chaos Castle, a PvP event, a rift, the world boss or a ranked duel</value>
+    <value>Take part in an event: Blood Castle, Devil Square, Chaos Castle, a PvP event, a rift, the world boss, a ranked duel or Kundun's Lair</value>
   </data>
   <data name="BattlePassQuestMixOne" xml:space="preserve">
     <value>Make a successful Chaos Machine mix</value>
