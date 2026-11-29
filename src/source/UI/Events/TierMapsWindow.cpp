@@ -9,6 +9,7 @@
 
 #include "Core/Utilities/StringUtils.h"
 #include "Render/Text/CUIRenderText.h"
+#include "UI/Mobile/InterfaceMode.h"
 #include "UI/RmlBridge/RmlDocumentVisibility.h"
 #include "UI/RmlBridge/RmlNativeTextSize.h"
 #include "UI/RmlBridge/RmlPointer.h"
@@ -327,6 +328,8 @@ void mu::ui::window::CTierMapsWindow::SyncContent()
         updated.reset = line(Printf(I18N::Game::TierMapsReset, status.RunsPerDay, FormatDuration(toReset).c_str()), CONTENT_WIDTH);
 
         const int selected = SelectedTier();
+        // The tiers, the note and the members sit in #tm_rows, which scrolls on a phone (tier_maps.rcss's phone block).
+        const int listRoom = UI::Mobile::IsPhoneView() ? SCROLLBAR_ROOM : 0;
         for (const auto& tier : maps.Tiers())
         {
             TierMapsRow row;
@@ -339,7 +342,8 @@ void mu::ui::window::CTierMapsWindow::SyncContent()
             const int cpTenths = (tier.CombatPower + 50) / 100;
             row.cp = line(cpTenths % 10 == 0 ? Printf(L"%dk", cpTenths / 10) : Printf(L"%d.%dk", cpTenths / 10, cpTenths % 10),
                           CP_WIDTH, true);
-            row.title = line(Printf(I18N::Game::TierMapsTierTitle, tier.Number, tier.Name.c_str()), ROW_WIDTH - CP_WIDTH - CP_GAP, true);
+            row.title = line(Printf(I18N::Game::TierMapsTierTitle, tier.Number, tier.Name.c_str()),
+                             ROW_WIDTH - CP_WIDTH - CP_GAP - listRoom, true);
             const std::wstring record = tier.RecordSeconds > 0
                 ? Printf(I18N::Game::TierMapsRecord, FormatDuration(tier.RecordSeconds).c_str())
                 : std::wstring(I18N::Game::TierMapsNoRecord);
@@ -349,7 +353,7 @@ void mu::ui::window::CTierMapsWindow::SyncContent()
                                   ? Printf(I18N::Game::TierMapsTierDetailHealth, Thousands(tier.CombatPower).c_str(),
                                            Thousands(tier.MinimumHealth).c_str(), record.c_str())
                                   : Printf(I18N::Game::TierMapsTierDetail, Thousands(tier.CombatPower).c_str(), tier.Boss.c_str(), record.c_str()),
-                              ROW_WIDTH);
+                              ROW_WIDTH - listRoom);
             updated.tiers.push_back(std::move(row));
         }
 
@@ -357,9 +361,9 @@ void mu::ui::window::CTierMapsWindow::SyncContent()
         const int missing = std::max(0, status.TunedPartySize - status.PartySize);
         if (missing > 0 && status.SmallPartyPercent > 0)
             updated.note = line(Printf(I18N::Game::TierMapsSmallParty, status.TunedPartySize, missing * status.SmallPartyPercent),
-                                CONTENT_WIDTH);
+                                CONTENT_WIDTH - listRoom);
 
-        updated.membersTitle = line(I18N::Game::TierMapsMembers, CONTENT_WIDTH, true);
+        updated.membersTitle = line(I18N::Game::TierMapsMembers, CONTENT_WIDTH - listRoom, true);
         const auto selectedTier = std::find_if(maps.Tiers().begin(), maps.Tiers().end(),
                                                [selected](const auto& t) { return t.Number == selected; });
         const int memberMinimum = selectedTier == maps.Tiers().end()
@@ -383,7 +387,7 @@ void mu::ui::window::CTierMapsWindow::SyncContent()
                                 ? Printf(I18N::Game::TierMapsMemberHealth, member.Name.c_str(), Thousands(member.CombatPower).c_str(),
                                          Thousands(member.Health).c_str(), member.RunsLeft)
                                 : Printf(I18N::Game::TierMapsMember, member.Name.c_str(), Thousands(member.CombatPower).c_str(), member.RunsLeft),
-                            CONTENT_WIDTH);
+                            CONTENT_WIDTH - listRoom);
             updated.members.push_back(std::move(row));
         }
 
