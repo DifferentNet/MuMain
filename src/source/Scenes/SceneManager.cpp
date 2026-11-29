@@ -818,6 +818,13 @@ static bool ReconnectServerListLink()
 
     constexpr auto QuietReconnectInterval = std::chrono::seconds(10);
     static std::optional<std::chrono::steady_clock::time_point> s_lastReconnect;
+    // A reconnect that failed shows the old message (MESSAGE_SERVER_LOST): no more tries after it, each of
+    // which could hold the frame for up to 10 s under that message.
+    static bool s_gaveUp = false;
+    if (s_gaveUp)
+    {
+        return false;
+    }
     if (s_lastReconnect && std::chrono::steady_clock::now() - *s_lastReconnect < QuietReconnectInterval)
     {
         return false;
@@ -832,9 +839,17 @@ static bool ReconnectServerListLink()
     g_LoginWin.ConnectConnectionServer(false);
     // Stamped once the connect returns (it can wait up to 10 s): the interval counts from the new link.
     s_lastReconnect = std::chrono::steady_clock::now();
+    if (SocketClient == nullptr)
+    {
+        // The connect failed (CreateSocket leaves no link): the closed one is SocketClient again, as before
+        // this try, since the server list's clicks read SocketClient unchecked.
+        SocketClient = closed;
+        s_gaveUp = true;
+        return false;
+    }
     delete closed;
 
-    return SocketClient != nullptr && SocketClient->IsConnected();
+    return SocketClient->IsConnected();
 }
 
 /**
