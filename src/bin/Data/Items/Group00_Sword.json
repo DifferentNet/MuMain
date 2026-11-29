@@ -387,8 +387,8 @@
       "skill": 22,
       "level": 48,
       "durability": 43,
-      "damageMin": 156,
-      "damageMax": 183,
+      "damageMin": 199,
+      "damageMax": 233,
       "attackSpeed": 30,
       "attackType": 1,
       "requirements": {
@@ -416,8 +416,8 @@
       "skill": 22,
       "level": 59,
       "durability": 50,
-      "damageMin": 188,
-      "damageMax": 214,
+      "damageMin": 235,
+      "damageMax": 267,
       "attackSpeed": 30,
       "attackType": 1,
       "requirements": {
@@ -530,8 +530,8 @@
       "skill": 23,
       "level": 105,
       "durability": 86,
-      "damageMin": 393,
-      "damageMax": 471,
+      "damageMin": 460,
+      "damageMax": 552,
       "attackSpeed": 40,
       "attackType": 1,
       "requirements": {
@@ -673,8 +673,8 @@
       "skill": 56,
       "level": 147,
       "durability": 110,
-      "damageMin": 379,
-      "damageMax": 462,
+      "damageMin": 448,
+      "damageMax": 547,
       "attackSpeed": 45,
       "magicPower": 134,
       "requirements": {
