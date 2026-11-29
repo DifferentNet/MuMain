@@ -12658,4 +12658,8 @@
   <data name="UpdateRequiredLine2" xml:space="preserve">
     <value>skynet-mu.net からダウンロードしてください。</value>
   </data>
+  <!-- Round 34 -->
+  <data name="TouchTalk" xml:space="preserve">
+    <value>話す</value>
+  </data>
 </root>

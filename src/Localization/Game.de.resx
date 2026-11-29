@@ -14670,4 +14670,8 @@
   <data name="UpdateRequiredLine2" xml:space="preserve">
     <value>oder auf skynet-mu.net herunterladen</value>
   </data>
+  <!-- Round 34 -->
+  <data name="TouchTalk" xml:space="preserve">
+    <value>Reden</value>
+  </data>
 </root>

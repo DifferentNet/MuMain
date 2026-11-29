@@ -516,4 +516,37 @@ SDL_FPoint MoveFromLanding()
 {
     return {g_state.x - g_state.downX, g_state.y - g_state.downY};
 }
+
+bool ClickForControl(SDL_Window* window, ControlClick step, float x, float y)
+{
+    if (window == nullptr)
+        return false;
+    const bool fingerPlays = g_state.phase != Phase::None || HoldsAnyButton();
+    switch (step)
+    {
+    case ControlClick::Point:
+        if (fingerPlays)
+            return false;
+        MovePointer(window, x, y);
+        g_fingerPlaced = true;
+        return true;
+    case ControlClick::Press:
+        if (fingerPlays)
+            return false;
+        g_lastLeftPress = LeftPress::Tap;
+        g_lastTapDouble = false;
+        PushButton(window, SDL_BUTTON_LEFT, true, 1, x, y);
+        return true;
+    case ControlClick::Release:
+        PushButton(window, SDL_BUTTON_LEFT, false, 1, x, y);
+        return true;
+    case ControlClick::Leave:
+        if (g_state.phase != Phase::None)
+            return false;
+        LeaveWindow(window);
+        g_fingerPlaced = false;
+        return true;
+    }
+    return false;
+}
 } // namespace Core::Input::Touch::Pointer

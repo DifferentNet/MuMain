@@ -30,6 +30,17 @@ inline constexpr int SlotCount = 9;
     return hotKey == HotKeyCount ? 0 : hotKey;
 }
 
+// Round 34: whether the phone's skill buttons show the upper set. While both sets hold a skill they show the
+// page the player turned to with the page button (`upperChosen`, kept per character); while one set holds
+// nothing the old rule still picks: the upper set only when it alone holds a skill. A page turned to by
+// hand this session (`turnedByHand`) stays even while it is empty, so its buttons can be filled.
+[[nodiscard]] constexpr bool ShowsUpperSet(bool upperChosen, bool turnedByHand, bool lowerHolds, bool upperHolds)
+{
+    if (turnedByHand || (lowerHolds && upperHolds))
+        return upperChosen;
+    return !lowerHolds && upperHolds;
+}
+
 // The hotkey that holds a skill, or -1.
 [[nodiscard]] int HotKeyOf(const HotKeys& keys, int skill);
 
