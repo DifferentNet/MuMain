@@ -141,7 +141,7 @@ void SyncPotions(Model& model, bool force, MarkDirty markDirty)
                "potion_q_count", markDirty);
     SetPotions(model.potionWCount, seen.potionsW, g_pMainFrame->GetItemHotKeyCount(mu::ui::window::HOTKEY_W), force,
                "potion_w_count", markDirty);
-    // E and R: a pad's RT page shows them.
+    // E and R: a pad's RT page shows them, and the phone HUD while they hold anything (round 34).
     SetPotions(model.potionECount, seen.potionsE, g_pMainFrame->GetItemHotKeyCount(mu::ui::window::HOTKEY_E), force,
                "potion_e_count", markDirty);
     SetPotions(model.potionRCount, seen.potionsR, g_pMainFrame->GetItemHotKeyCount(mu::ui::window::HOTKEY_R), force,
@@ -150,6 +150,14 @@ void SyncPotions(Model& model, bool force, MarkDirty markDirty)
                   markDirty);
     SetPotionKind(model.potionWKind, seen.potionKindW, PotionKindOn(mu::ui::window::HOTKEY_W), force, "potion_w_kind",
                   markDirty);
+    SetPotionKind(model.potionEKind, seen.potionKindE, PotionKindOn(mu::ui::window::HOTKEY_E), force, "potion_e_kind",
+                  markDirty);
+    SetPotionKind(model.potionRKind, seen.potionKindR, PotionKindOn(mu::ui::window::HOTKEY_R), force, "potion_r_kind",
+                  markDirty);
+    Set(model.potionEShown, ShowsSparePotion(static_cast<PotionKind>(model.potionEKind), seen.potionsE),
+        "potion_e_shown", markDirty);
+    Set(model.potionRShown, ShowsSparePotion(static_cast<PotionKind>(model.potionRKind), seen.potionsR),
+        "potion_r_shown", markDirty);
 }
 
 // The time to the next level at the hero's pace (UI/HUD/ExperiencePace.h); empty while it isn't known or is too
@@ -214,6 +222,10 @@ void Bind(Rml::DataModelConstructor& constructor, Model& model)
     constructor.Bind("potion_r_count", &model.potionRCount);
     constructor.Bind("potion_q_kind", &model.potionQKind);
     constructor.Bind("potion_w_kind", &model.potionWKind);
+    constructor.Bind("potion_e_kind", &model.potionEKind);
+    constructor.Bind("potion_r_kind", &model.potionRKind);
+    constructor.Bind("potion_e_shown", &model.potionEShown);
+    constructor.Bind("potion_r_shown", &model.potionRShown);
     constructor.Bind("points_alert", &model.pointsAlert);
 }
 
