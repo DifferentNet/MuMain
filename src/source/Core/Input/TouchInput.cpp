@@ -183,6 +183,11 @@ void SetHitTest(HitTest hitTest)
     g_hitTest = hitTest;
 }
 
+int ControlAt(float x, float y)
+{
+    return g_hitTest != nullptr ? g_hitTest(x, y) : NoControl;
+}
+
 void SetCarryQuery(CarryQuery isCarrying)
 {
     g_isCarrying = isCarrying;

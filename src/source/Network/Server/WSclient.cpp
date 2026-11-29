@@ -430,7 +430,7 @@ static int64_t SaturatingAddToUpper(const int64_t current, const int64_t add, in
     return current + add;
 }
 
-BOOL CreateSocket(const wchar_t* IpAddr, unsigned short Port)
+BOOL CreateSocket(const wchar_t* IpAddr, unsigned short Port, bool showErrorBox)
 {
     BOOL bResult = TRUE;
     g_ConsoleDebug->Write(MCD_NORMAL, L"[Connect to Server] ip address = %ls, port = %d", IpAddr, Port);
@@ -450,7 +450,7 @@ BOOL CreateSocket(const wchar_t* IpAddr, unsigned short Port)
 
         // While auto-reconnecting we probe the server repeatedly; the reconnect
         // dialog already shows the status, so don't stack "server lost" popups.
-        if (!ReconnectManager::Instance().IsActive())
+        if (showErrorBox && !ReconnectManager::Instance().IsActive())
         {
             static bool connectErrorDisplayed = false;
             if (!connectErrorDisplayed)

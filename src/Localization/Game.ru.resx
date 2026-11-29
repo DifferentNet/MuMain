@@ -17738,4 +17738,8 @@
   <data name="TouchTalk" xml:space="preserve">
     <value>Диалог</value>
   </data>
+  <!-- Round 34 -->
+  <data name="CharInfoGrandButton" xml:space="preserve">
+    <value>Гранд</value>
+  </data>
 </root>

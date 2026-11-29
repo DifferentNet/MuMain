@@ -48,6 +48,16 @@
 #include "GameLogic/Items/ChangeRingManager.h"
 #include "UI/HUD/GensRanking.h"
 #include "Core/Input/UiInputRouter.h"
+#include "Camera/CameraProjection.h"
+#include "Camera/CameraState.h"
+#include "Core/Input/TouchInput.h"
+#include "Core/Input/TouchPointer.h"
+#include "GameLogic/Touch/TapSnap.h"
+#include "UI/Mobile/TouchUnit.h"
+
+#include <array>
+#include <optional>
+#include <utility>
 
 // File-scope state still owned by ZzzInterface.cpp (no shared header yet).
 extern int SelectedCharacter, SelectedNpc, SelectedItem, SelectedOperate;
@@ -60,6 +70,176 @@ extern int Attacking;
 
 namespace Input::Selection
 {
+namespace
+{
+namespace TapSnap = GameLogic::Touch::TapSnap;
+
+// How far beside a monster, player, NPC or drop a finger's tap may land and still pick it, in finger
+// units at 100 % (UI::Mobile::TouchUnit::FullPixels()); the touch controls' buttons take a finger 6
+// units off (TouchSlopUnits).
+constexpr float TapSnapUnits = 8.f;
+
+// What a finger's tap the pick found nothing under goes to instead (RememberTapSnap()); the tap's
+// click takes it (ApplyFingerTapSnap()).
+enum class SnapKind
+{
+    None,
+    Character,
+    Npc,
+    Item,
+};
+
+struct SnapTarget
+{
+    SnapKind kind = SnapKind::None;
+    int index = -1;
+};
+
+SnapTarget g_tapSnap;
+
+// Alive and shown: a character a pick may find.
+bool IsPickableCharacter(CHARACTER* c)
+{
+    OBJECT* o = &c->Object;
+    return o->Live && o->Visible && o->Alpha > 0.f && c->Dead == 0 && !g_isCharacterBuff(o, eBuff_CrywolfNPCHide);
+}
+
+// The original's tile rule for Lorencia and Devias (only Devias's half ever refuses): a character on
+// tile 3 of Devias's first terrain layer is picked only by a hero on tile 3 or 11.
+bool CanTalkTo(const OBJECT* o)
+{
+    if (gMapManager.WorldActive != WD_0LORENCIA && gMapManager.WorldActive != WD_2DEVIAS)
+        return true;
+
+    int Index = ((int)o->Position[1] / (int)TERRAIN_SCALE) * 256 + ((int)o->Position[0] / (int)TERRAIN_SCALE);
+    if ((gMapManager.WorldActive == WD_0LORENCIA && TerrainMappingLayer1[Index] == 4) ||
+        (gMapManager.WorldActive == WD_2DEVIAS && TerrainMappingLayer1[Index] == 3))
+    {
+        if (TerrainMappingLayer1[Index] != HeroTile && (gMapManager.WorldActive == WD_2DEVIAS && HeroTile != 11))
+            return false;
+    }
+    return true;
+}
+
+// The box the window shows a pick box in; false while a corner of it lies behind the camera.
+bool WindowBox(const OBB_t& obb, TapSnap::Box& box)
+{
+    constexpr int CornerCount = 8;
+    std::array<TapSnap::Point, CornerCount> corners;
+    for (int i = 0; i < CornerCount; ++i)
+    {
+        vec3_t corner;
+        VectorCopy(obb.StartPos, corner);
+        if (i & 1)
+            VectorAdd(corner, obb.XAxis, corner);
+        if (i & 2)
+            VectorAdd(corner, obb.YAxis, corner);
+        if (i & 4)
+            VectorAdd(corner, obb.ZAxis, corner);
+        if (!CameraProjection::WorldToWindowPixel(g_Camera, corner, &corners[i].x, &corners[i].y))
+            return false;
+    }
+    box = TapSnap::BoxAround(corners);
+    return true;
+}
+
+TapSnap::Nearest NearestToTap(SDL_FPoint tap)
+{
+    const float slop = TapSnapUnits * UI::Mobile::TouchUnit::FullPixels();
+    return TapSnap::Nearest({tap.x, tap.y}, slop, static_cast<float>(WindowWidth), static_cast<float>(WindowHeight));
+}
+
+// Whether a window, the HUD or a touch control covers a window pixel: what keeps a tap there from the
+// world (ApplyFingerTapSnap()'s gate asks the same of the pointer).
+bool IsUiAt(TapSnap::Point point)
+{
+    return Core::Input::IsUiAt(point.x, point.y) || g_pNewUISystem->IsPointOnWindow(point.x, point.y) ||
+           Core::Input::Touch::ControlAt(point.x, point.y) != Core::Input::Touch::NoControl;
+}
+
+// Whether a box within the tap's reach shows its object to it: the part of it nearest the tap lies on
+// the world, not under a window or a HUD control, which would hide the object there.
+bool ShowsToTap(const TapSnap::Box& box, SDL_FPoint tap)
+{
+    return !IsUiAt(TapSnap::NearestPoint(box, {tap.x, tap.y}));
+}
+
+// The character of `Kind` SelectCharacter() would pick for a tap beside it rather than on it.
+int SnapCharacter(BYTE Kind, SDL_FPoint tap)
+{
+    TapSnap::Nearest nearest = NearestToTap(tap);
+    for (int i = 0; i < CharacterSlotEnd(); i++)
+    {
+        CHARACTER* c = &CharactersClient[i];
+        OBJECT* o = &c->Object;
+        if (c == Hero || !IsPickableCharacter(c) || !c->m_bIsSelected || (Kind & o->Kind) != o->Kind)
+            continue;
+
+        // The cheap tests first: most characters lie far from the tap.
+        TapSnap::Box box;
+        if (!WindowBox(o->OBB, box) || !nearest.Reaches(box) || !CanTalkTo(o) || !ShowsToTap(box, tap))
+            continue;
+        nearest.Offer(i, box);
+    }
+    return nearest.Key();
+}
+
+// The drop SelectItem() would pick for a tap beside it rather than on it.
+int SnapItem(SDL_FPoint tap)
+{
+    TapSnap::Nearest nearest = NearestToTap(tap);
+    for (const int i : GroundItemCandidates())
+    {
+        OBJECT* o = &Items[i].Object;
+        TapSnap::Box box;
+        if (!o->Live || !o->Visible || !WindowBox(o->OBB, box) || !nearest.Reaches(box) || !ShowsToTap(box, tap))
+            continue;
+        nearest.Offer(i, box);
+    }
+    return nearest.Key();
+}
+
+// A finger that would tap where the pick found nothing: what the tap goes to instead, in the pick's
+// own order (the characters of `firstKind`, then of `secondKind`, NPCs, drops).
+void RememberTapSnap(BYTE firstKind, BYTE secondKind)
+{
+    const std::optional<SDL_FPoint> tap = Core::Input::Touch::TapPoint();
+    if (!tap)
+        return;
+
+    // In a safe zone a click on a player only walks there (MoveHero() attacks only outside one): the
+    // snap leaves players out, so an NPC or a drop beside one still gets it. Monsters keep their place.
+    const BYTE leftOut = Hero->SafeZone ? KIND_PLAYER : 0;
+
+    for (const BYTE pickKind : {firstKind, secondKind})
+    {
+        const auto kind = static_cast<BYTE>(pickKind & ~leftOut);
+        if (kind == 0)
+            continue;
+
+        const int character = SnapCharacter(kind, *tap);
+        if (character != TapSnap::NoKey)
+        {
+            g_tapSnap = {SnapKind::Character, character};
+            return;
+        }
+    }
+
+    const int npc = SnapCharacter(KIND_NPC, *tap);
+    if (npc != TapSnap::NoKey)
+    {
+        g_tapSnap = {SnapKind::Npc, npc};
+        return;
+    }
+
+    if (mu::ui::window::CInventoryCtrl::GetPickedItem() != NULL)
+        return;
+    const int item = SnapItem(*tap);
+    if (item != TapSnap::NoKey)
+        g_tapSnap = {SnapKind::Item, item};
+}
+} // namespace
+
 int SelectItem()
 {
     for (const int i : GroundItemCandidates())
@@ -127,7 +307,7 @@ int SelectCharacter(BYTE Kind)
         CHARACTER* c = &CharactersClient[i];
         OBJECT* o = &c->Object;
 
-        if (o->Live && o->Visible && o->Alpha > 0.f && c->Dead == 0 && !g_isCharacterBuff(o, eBuff_CrywolfNPCHide))
+        if (IsPickableCharacter(c))
         {
             if (o->Kind == KIND_PLAYER)		//. bug fixed by soyaviper
             {
@@ -191,24 +371,10 @@ int SelectCharacter(BYTE Kind)
 
                     float fNewDist = VectorDotProduct(vSub, vSub);
 
-                    if (fNewDist < fNearestDist)
+                    if (fNewDist < fNearestDist && CanTalkTo(o))
                     {
-                        BOOL bCanTalk = TRUE;
-                        if (gMapManager.WorldActive == WD_0LORENCIA || gMapManager.WorldActive == WD_2DEVIAS)
-                        {
-                            int Index = ((int)o->Position[1] / (int)TERRAIN_SCALE) * 256 + ((int)o->Position[0] / (int)TERRAIN_SCALE);
-                            if ((gMapManager.WorldActive == WD_0LORENCIA && TerrainMappingLayer1[Index] == 4) ||
-                                (gMapManager.WorldActive == WD_2DEVIAS && TerrainMappingLayer1[Index] == 3))
-                            {
-                                if (TerrainMappingLayer1[Index] != HeroTile && (gMapManager.WorldActive == WD_2DEVIAS && HeroTile != 11))
-                                    bCanTalk = FALSE;
-                            }
-                        }
-                        if (bCanTalk == TRUE)
-                        {
-                            iSelected = i;
-                            fNearestDist = fNewDist;
-                        }
+                        iSelected = i;
+                        fNearestDist = fNewDist;
                     }
                 }
             }
@@ -271,6 +437,8 @@ int SelectOperate()
 void SelectObjects()
 {
     BYTE CKind_1, CKind_2;
+
+    g_tapSnap = {};
 
     if (SceneFlag == CHARACTER_SCENE)
     {
@@ -420,6 +588,11 @@ void SelectObjects()
                 {
                     g_pPartyManager->SearchPartyMember();
                 }
+
+                if (SelectedCharacter == -1 && SelectedNpc == -1 && SelectedItem == -1 && SelectedOperate == -1)
+                {
+                    RememberTapSnap(CKind_1, CKind_2);
+                }
             }
         }
     }
@@ -449,6 +622,41 @@ void SelectObjects()
     if (g_pPartyListWindow)
     {
         g_pPartyListWindow->SetListBGColor();
+    }
+}
+
+void ApplyFingerTapSnap()
+{
+    const SnapTarget snap = std::exchange(g_tapSnap, SnapTarget{});
+    if (snap.kind == SnapKind::None || !MouseLButtonPush)
+        return;
+
+    namespace Finger = Core::Input::Touch::Pointer;
+    if (Finger::LastLeftPress() != Finger::LeftPress::Tap)
+        return;
+    // As MoveHero() takes a click: not one a window has.
+    if (MouseOnWindow || g_pNewUISystem->CheckMouseUse() || Core::Input::IsMouseOverUI())
+        return;
+    if (SelectedCharacter != -1 || SelectedNpc != -1 || SelectedItem != -1 || SelectedOperate != -1)
+        return;
+
+    switch (snap.kind)
+    {
+    case SnapKind::Character:
+    case SnapKind::Npc:
+        if (!IsPickableCharacter(&CharactersClient[snap.index]))
+            return;
+        if (snap.kind == SnapKind::Character)
+            SelectedCharacter = snap.index;
+        else
+            SelectedNpc = snap.index;
+        return;
+    case SnapKind::Item:
+        if (Items[snap.index].Object.Live && Items[snap.index].Object.Visible)
+            SelectedItem = snap.index;
+        return;
+    default:
+        return;
     }
 }
 }

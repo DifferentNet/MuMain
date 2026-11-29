@@ -113,6 +113,9 @@ public:
     // and g_pNewUISystem->CheckMouseUse() (mu::ui::window tier) at Input/Selection.cpp's
     // world-pick check.
     bool IsMouseOverUI() const override;
+    // The same at a window point: an element other than the context's root takes the pointer there,
+    // as Rml::Context::IsMouseInteracting() asks of the hovered one.
+    bool IsUiAt(float x, float y) const override;
     void CancelSyntheticMousePress(unsigned char button, SDL_Window* window) override;
 
     // A finger dragged over a scrollable list of the main context scrolls it (Render::RmlUi::RmlTouchScroll).

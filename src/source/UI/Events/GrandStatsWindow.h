@@ -39,6 +39,16 @@ public:
         WIDE_BUTTON_WIDTH = 44,
         BUTTON_WIDTH = 104,
         SHOP_BUTTON_WIDTH = 120,
+        // On a phone the panel is wider and the buttons are bigger for a finger (grand_stats.rcss's phone block), so
+        // the window, the content, the stat names and the +100 / +1000 / "all" buttons get more room; the others stay.
+        PHONE_WINDOW_WIDTH = 420,
+        PHONE_CONTENT_WIDTH = 396,
+        PHONE_STAT_NAME_WIDTH = 92,
+        PHONE_SMALL_BUTTON_WIDTH = 48,
+        PHONE_WIDE_BUTTON_WIDTH = 52,
+        // On a phone the hint and why changes are off share this many lines (one each when both show), which is all
+        // the room left between the Apply / Reset row and the shop button (grand_stats.rcss's phone block).
+        PHONE_FOOT_LINES = 2,
         // The add field takes at most this many digits (999,999,999 fits an int).
         MAX_ADD_DIGITS = 9,
     };
@@ -79,7 +89,8 @@ private:
     void BindRmlModel(Rml::DataModelConstructor& c, GrandStatsRmlModel& model);
     void SyncRmlModel();
     void SyncContent();
-    void SyncFoot(GrandStatsRmlModel& updated) const;
+    // The hint and why changes are off (whyNot: the server's reason, empty while changes are allowed).
+    void SyncFoot(GrandStatsRmlModel& updated, const std::wstring& whyNot) const;
     void PublishModel(GrandStatsRmlModel& updated);
 
     void HandleClick(Click click, int stat);
