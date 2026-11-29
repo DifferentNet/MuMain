@@ -30,6 +30,13 @@ namespace Core::Input
         // True while the mouse is hovering/pressed over any element the registered consumer owns.
         virtual bool IsMouseOverUI() const = 0;
 
+        // Whether an element the consumer owns lies under a window point and takes the pointer there:
+        // IsMouseOverUI() for a point of the caller's (a finger's tap going to an object beside it).
+        virtual bool IsUiAt(float /*x*/, float /*y*/) const
+        {
+            return false;
+        }
+
         // Touch scrolling, as on a phone: a finger dragged over a scrollable list scrolls it instead
         // of dragging the mouse (Touch::Pointer). Points are window pixels. A UI that keeps these
         // defaults scrolls nothing by touch: the finger drags the mouse there too.
@@ -76,6 +83,8 @@ namespace Core::Input
 
     // True if the registered UI consumer reports the mouse is over UI. False if none registered.
     bool IsMouseOverUI();
+    // The registered consumer's IUiInputConsumer::IsUiAt(); with none registered no UI is anywhere.
+    bool IsUiAt(float x, float y);
 
     // The registered consumer's touch scrolling (IUiInputConsumer::BeginTouchScroll() and the
     // rest); with none registered nothing scrolls.

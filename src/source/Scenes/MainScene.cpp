@@ -400,6 +400,9 @@ void MoveMainScene()
     if (ErrorMessage != 0)
         MouseOnWindow = true;
 
+    // A finger's tap just beside a monster, an NPC or a drop picks it (MoveHero() takes the click).
+    Input::Selection::ApplyFingerTapSnap();
+
     UpdateGameEntities();
 
     g_ConsoleDebug->UpdateMainScene();

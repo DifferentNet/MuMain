@@ -3593,7 +3593,9 @@ extern int  SoccerTime;
 extern wchar_t SoccerTeamName[2][8 + 1];
 extern bool SoccerObserver;
 
-BOOL CreateSocket(const wchar_t* IpAddr, unsigned short Port);
+// showErrorBox false: a failed connect only goes to the error report, without the "Cannot connect" box
+// (the quiet connect-server reconnect on the server list, which shows the game's own box instead).
+BOOL CreateSocket(const wchar_t* IpAddr, unsigned short Port, bool showErrorBox = true);
 void DeleteSocket();
 
 // Tears the live game session down to a clean login-scene state (matching the

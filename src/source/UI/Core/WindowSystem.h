@@ -129,6 +129,8 @@ namespace mu::ui::window
         void Disable(DWORD dwKey);
 
         bool CheckMouseUse();
+        // CManager::IsPointOnWindow(): a shown window's box at a window point.
+        bool IsPointOnWindow(float x, float y) const;
         bool CheckKeyUse();
 
         bool Update();

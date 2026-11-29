@@ -71,6 +71,7 @@ extern int  LogIn;
 extern wchar_t LogInID[MAX_USERNAME_SIZE + 1];
 extern BYTE Version[SIZE_PROTOCOLVERSION];
 extern BYTE Serial[SIZE_PROTOCOLSERIAL + 1];
+extern BOOL g_bGameServerConnected;
 
 CLoginWin g_LoginWin;
 
@@ -638,6 +639,16 @@ void CLoginWin::CancelLogin()
     if (m_ConnectionReconnectThread.joinable())
         m_ConnectionReconnectThread.join(); // previous run already finished and was consumed
 
+    // The login box stands on the game server's link and the server list goes back to the connect
+    // server. CheckHack's 20 s ping follows g_bGameServerConnected: left on, it went out on the connect
+    // server's link, which drops a link that sends it (a packet too big for it), and the game server's
+    // link stayed open. That link is closed here and deleted in ProcessPendingConnectionReconnect(),
+    // once the new link has replaced it as SocketClient: code reads SocketClient unchecked until then.
+    g_bGameServerConnected = FALSE;
+    m_pLeftGameServerLink = SocketClient;
+    if (m_pLeftGameServerLink != nullptr)
+        m_pLeftGameServerLink->Close();
+
     m_bConnectionReconnectInFlight.store(true);
     m_bConnectionReconnectDone.store(false);
     m_ConnectionReconnectThread = std::thread([this]
@@ -651,13 +662,17 @@ void CLoginWin::ProcessPendingConnectionReconnect()
 {
     if (m_ConnectionReconnectThread.joinable())
         m_ConnectionReconnectThread.join();
+    // SocketClient is the new link now (nullptr if it failed), so nothing points at the old one. Its
+    // destructor takes it out of the connection map first: no late callback reaches it after this.
+    delete m_pLeftGameServerLink;
+    m_pLeftGameServerLink = nullptr;
     m_bConnectionReconnectDone.store(false);
     m_bConnectionReconnectInFlight.store(false);
 }
 
-void CLoginWin::ConnectConnectionServer()
+void CLoginWin::ConnectConnectionServer(bool showErrorBox)
 {
     LogIn = 0;
     CurrentProtocolState = REQUEST_JOIN_SERVER;
-    CreateSocket(szServerIpAddress, g_ServerPort);
+    CreateSocket(szServerIpAddress, g_ServerPort, showErrorBox);
 }

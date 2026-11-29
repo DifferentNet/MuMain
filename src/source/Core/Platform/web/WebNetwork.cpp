@@ -42,6 +42,7 @@ struct WebConnection
     bool open = false;
     bool closed = false;
     bool receiving = false;    // BeginReceive called: deliver packets
+    bool handedOut = false;    // Connect returned the handle: its wait loop no longer holds the connection
     bool disconnectedReported = false;
     double openedAtMs = 0.0;   // emscripten_get_now() when the socket opened, for the close line in the log
     mu::web::MuPacketEncryptor encryptor;
@@ -223,6 +224,15 @@ EM_BOOL OnClose(int, const EmscriptenWebSocketCloseEvent* event, void* userData)
         LogClosed(handle, *connection, *event);
     }
     ReportDisconnected(handle, connection);
+    // Freed here: the client forgets the handle once told (Connection::OnDisconnected), so it never calls
+    // Disconnect for it, and each dropped link left its socket and entry behind. Found again because the
+    // report may already have disconnected it; one still in Connect's wait loop is freed there or later.
+    connection = Find(handle);
+    if (connection != nullptr && connection->handedOut)
+    {
+        emscripten_websocket_delete(connection->socket);
+        g_connections.erase(handle);
+    }
     return EM_TRUE;
 }
 
@@ -326,6 +336,7 @@ std::int32_t ConnectionManager_Connect(const char16_t* host, std::int32_t port, 
 
     Log(LogLevel::Info, "Connected to " + url + " (handle " + std::to_string(handle) +
                             (isEncrypted == 1 ? ", encrypted)" : ")"));
+    raw->handedOut = true;
     return handle;
 }
 

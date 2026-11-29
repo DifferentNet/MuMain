@@ -322,6 +322,19 @@ bool mu::ui::window::CManager::IsPointerOnWindowUnder(CObject* pUIObj) const
     return false;
 }
 
+bool mu::ui::window::CManager::IsPointOnWindow(float x, float y) const
+{
+    for (CObject* window : m_vecUI)
+    {
+        if (!window->IsVisible())
+            continue;
+        Rml::ElementDocument* document = window->GetPlacedDocument();
+        if (document != nullptr && UI::RmlBridge::IsPointWithin(document->GetElementById(window->PlacedRootId()), {x, y}))
+            return true;
+    }
+    return false;
+}
+
 bool mu::ui::window::CManager::IsInterfaceVisible(DWORD dwKey)
 {
     CObject* pObj = FindUIObj(dwKey);

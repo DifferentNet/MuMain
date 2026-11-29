@@ -34,6 +34,11 @@ namespace Core::Input
         return g_pUiInputConsumer && g_pUiInputConsumer->IsMouseOverUI();
     }
 
+    bool IsUiAt(float x, float y)
+    {
+        return g_pUiInputConsumer && g_pUiInputConsumer->IsUiAt(x, y);
+    }
+
     bool BeginUiTouchScroll(float x, float y)
     {
         return g_pUiInputConsumer && g_pUiInputConsumer->BeginTouchScroll(x, y);

@@ -15,6 +15,8 @@
 #include <cmath>
 #include <iterator>
 #include <thread>
+#include <chrono>
+#include <optional>
 #include "SceneManager.h"
 #include "FramePacing.h"
 #include "Core/Utilities/FrameProfiler.h"
@@ -68,6 +70,7 @@ ControlsTiming g_controlsTiming;
 #include "Network/Server/WSclient.h"
 #include "Network/Reconnect/ReconnectManager.h"
 #include "UI/Dialogs/ReconnectDialog.h"
+#include "UI/Windows/LoginWin.h"
 #include "GameLogic/Events/w_CursedTemple.h"
 #include "Network/Server/ServerListManager.h"
 #include "UI/Core/WindowSystem.h"
@@ -782,6 +785,59 @@ static void UpdateDiagnostics()
 }
 
 /**
+ * @brief Connects the server list to the connect server again after it dropped the link.
+ *
+ * The connect server closes a link that sends nothing for a minute, so a player who stayed on the server
+ * list got "You are disconnected from the server." and the game closed on OK (/play: "You left the
+ * game"). On the server list (the login scene before a game server answers) the link is made again
+ * instead, and its hello brings a fresh list. A link that drops again within
+ * QuietReconnectInterval of the last one (the connect server refusing), or one that cannot be made,
+ * gets the box as before (without CreateSocket's own "Cannot connect" box on top). The login box, the
+ * character select and the game keep their old handling: they are on a game server, which does not
+ * drop an idle link.
+ *
+ * @return true when the drop is handled and no box is needed.
+ */
+static bool ReconnectServerListLink()
+{
+    if (SceneFlag != LOG_IN_SCENE)
+    {
+        return false;
+    }
+
+    // Cancel on the login box connects again on a thread of its own; its link is not there yet.
+    if (g_LoginWin.IsConnectionReconnectInFlight())
+    {
+        return true;
+    }
+
+    if (SocketClient == nullptr || CurrentProtocolState != REQUEST_JOIN_SERVER)
+    {
+        return false;
+    }
+
+    constexpr auto QuietReconnectInterval = std::chrono::seconds(10);
+    static std::optional<std::chrono::steady_clock::time_point> s_lastReconnect;
+    if (s_lastReconnect && std::chrono::steady_clock::now() - *s_lastReconnect < QuietReconnectInterval)
+    {
+        return false;
+    }
+
+    g_ErrorReport.Write(L"> Server list link closed - connecting again. ");
+    g_ErrorReport.WriteCurrentTime();
+    g_ConsoleDebug->Write(MCD_NORMAL, L"Server list link closed - connecting again");
+
+    // The closed link stays SocketClient until the new one replaces it: code reads SocketClient unchecked.
+    Connection* closed = SocketClient;
+    g_LoginWin.ConnectConnectionServer(false);
+    // Stamped once the connect returns (it can wait up to 10 s): the interval counts from the new link.
+    s_lastReconnect = std::chrono::steady_clock::now();
+    delete closed;
+
+    return SocketClient != nullptr && SocketClient->IsConnected();
+}
+
+/**
  * @brief Checks and handles server connection loss.
  */
 static void CheckServerConnection()
@@ -808,6 +864,11 @@ static void CheckServerConnection()
         // the brief re-login phase shows it frozen instead of a black screen.
         UI::Reconnect::CaptureBackground();
         ReconnectManager::Instance().RequestBegin();
+        return;
+    }
+
+    if (ReconnectServerListLink())
+    {
         return;
     }
 

@@ -11,6 +11,7 @@
 #include <thread>
 
 namespace Rml { class ElementDocument; }
+class Connection;
 
 // The login dialog: RmlUi (login.rml) renders everything, username/password entry included -- the
 // two fields are stock <input> elements (#input_account/#input_password) bound to
@@ -43,7 +44,8 @@ public:
     void SetPosition(int nXCoord, int nYCoord);
     void Show(bool bShow) override;
 
-    void ConnectConnectionServer();
+    // showErrorBox: passed on to CreateSocket (false: no native "Cannot connect" box on a failure).
+    void ConnectConnectionServer(bool showErrorBox = true);
 
     // CancelLogin() runs ConnectConnectionServer() on a background thread since it blocks on a
     // real socket connect; CSceneUICoordinator::Update() polls this each frame and calls
@@ -52,6 +54,11 @@ public:
     bool HasPendingConnectionReconnect() const
     {
         return m_bConnectionReconnectDone.load();
+    }
+    // That reconnect is still under way: the connection it makes is not there yet.
+    bool IsConnectionReconnectInFlight() const
+    {
+        return m_bConnectionReconnectInFlight.load();
     }
     void ProcessPendingConnectionReconnect();
 
@@ -121,6 +128,9 @@ private:
     std::atomic<bool> m_bConnectionReconnectInFlight{false};
     std::atomic<bool> m_bConnectionReconnectDone{false};
     std::thread m_ConnectionReconnectThread;
+    // The game server's link CancelLogin() closed: still SocketClient until the reconnect replaces
+    // it, deleted then (main thread only).
+    Connection* m_pLeftGameServerLink = nullptr;
 
     // Shared by the immediate RmlUi callbacks and UpdateWhileActive()'s keyboard polling; each
     // re-checks the "remember password" prompt's live Pending state itself.

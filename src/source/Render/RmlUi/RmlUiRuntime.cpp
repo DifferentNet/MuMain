@@ -436,6 +436,12 @@ bool RmlUiRuntime::IsMouseOverUI() const
     return m_Context && m_Context->IsMouseInteracting();
 }
 
+bool RmlUiRuntime::IsUiAt(float x, float y) const
+{
+    Rml::Element* hit = m_Context ? m_Context->GetElementAtPoint({x, y}) : nullptr;
+    return hit != nullptr && hit != m_Context->GetRootElement();
+}
+
 Rml::Element* RmlUiRuntime::GetFocusedTextField() const
 {
     if (!m_SystemInterface || !m_SystemInterface->IsTextInputActive())

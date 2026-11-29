@@ -2051,6 +2051,11 @@ bool CSystem::CheckMouseUse()
     return false;
 }
 
+bool CSystem::IsPointOnWindow(float x, float y) const
+{
+    return m_pNewUIMng != nullptr && m_pNewUIMng->IsPointOnWindow(x, y);
+}
+
 bool CSystem::CheckKeyUse()
 {
     if (m_pNewUIMng)

@@ -55,6 +55,8 @@ void SetEnabled(bool enabled);
 [[nodiscard]] bool IsEnabled();
 
 void SetHitTest(HitTest hitTest);
+// The control a finger landing at a window pixel would press (the hit test above), or NoControl.
+[[nodiscard]] int ControlAt(float x, float y);
 // While the mouse carries an item a finger held still does not click the right button: that would put
 // the item back in the bag, and the finger could no longer drag it.
 void SetCarryQuery(CarryQuery isCarrying);

@@ -140,6 +140,14 @@ mu_add_test(
         ${CMAKE_SOURCE_DIR}/src/source/GameLogic/Touch/SteerHold.cpp
 )
 
+# A finger's tap that just misses an object goes to the nearest one within the slack (round 34, T7).
+mu_add_test(
+    NAME test_tap_snap
+    SOURCES
+        test_tap_snap.cpp
+        ${CMAKE_SOURCE_DIR}/src/source/GameLogic/Touch/TapSnap.cpp
+)
+
 # The server's "#UPF|<key>|<level>" line after an enchant to +13..+15 (Render/Items/EnchantFx).
 mu_add_test(
     NAME test_enchant_flash_line
