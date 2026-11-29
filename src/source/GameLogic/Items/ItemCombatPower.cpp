@@ -36,6 +36,8 @@ constexpr std::uint8_t ExcellentOptionMask = 0x3F;
 constexpr int AncientPiecePoints = 250;
 constexpr int HighTierAncientPiecePoints = 500;
 constexpr int PowerOfTheAncientsPoints = 1500;
+constexpr int BossEssencePoints = 300;
+constexpr int BossEssenceHarmonyLevel = 15; // HARMONY_ESSENCE_LEVEL, UI/Inventory/UIJewelHarmony.h
 
 constexpr int ItemGroupSword = 0;
 constexpr int ItemGroupSpear = 3;
@@ -185,6 +187,7 @@ int GetGearPoints(const CombatPowerItem& item)
         points += LuckPoints;
     }
 
+    points += BossEssencePoints * std::max(item.BossEssences, 0);
     return points;
 }
 
@@ -367,6 +370,8 @@ CombatPowerItem DescribeForCombatPower(const ITEM& item)
     result.IsTwoHanded = ItemAttribute[item.Type].TwoHand;
     result.IsStaffOrBook = IsStaffOrBookType(item.Type);
     result.IsBroken = item.Durability == 0;
+    result.BossEssences =
+        item.Jewel_Of_Harmony_Option != 0 && item.Jewel_Of_Harmony_OptionLevel == BossEssenceHarmonyLevel ? 1 : 0;
     result.IsAncient = item.AncientDiscriminator > 0;
     if (result.IsAncient)
     {

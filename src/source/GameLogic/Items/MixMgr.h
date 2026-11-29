@@ -141,6 +141,7 @@ namespace SEASON3A
         MIXID_ANCIENT_JEWEL_PLUS_11 = 56,
         MIXID_ANCIENT_JEWEL_PLUS_12 = 57,
         MIXID_ANCIENT_JEWEL_PLUS_13 = 58,
+        MIXID_EXCELLENT_REROLL = 62,
     };
 
     // MU Moldova: Excellent Dust (2026-11-04; server/addons/src/ExcellentDust.cs): 53 distils excellent weapons, armour
@@ -152,6 +153,16 @@ namespace SEASON3A
     inline bool IsExcellentDustDistilMix(int iMixID)
     {
         return iMixID == MIXID_EXCELLENT_DUST_DISTIL;
+    }
+
+    // MU Moldova (balance 2026-11-29): 62 rerolls one excellent option of an excellent weapon, armour piece, shield
+    // or piece of jewellery (not ancient, wings or pets) for a Jewel of Chaos, 10,000,000 zen and 100 of the account's
+    // dust, 100 %; the server refuses an item that has all its options (ExcellentRerollCrafting).
+    constexpr int EXCELLENT_REROLL_ALL_OPTIONS = 6;
+
+    inline bool IsExcellentRerollMix(int iMixID)
+    {
+        return iMixID == MIXID_EXCELLENT_REROLL;
     }
 
     inline bool IsAncientJewelMix(int iMixID)

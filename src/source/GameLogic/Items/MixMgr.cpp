@@ -55,6 +55,16 @@ namespace
     {
         return SEASON3A::IsExcellentDustDistilMix(pRecipe->m_iMixID) && !IsDistillableItem(rItem);
     }
+
+    // MU Moldova: the excellent reroll's item source (recipe 62) takes what distilling takes, with an option missing
+    // (ExcellentRerollCrafting.CanReroll on the server); its Jewel of Chaos source is left alone.
+    bool RefusesForExcellentReroll(const SEASON3A::MIX_RECIPE* pRecipe, const SEASON3A::MIX_RECIPE_ITEM& rSource,
+                                   const SEASON3A::CMixItem& rItem)
+    {
+        if (!SEASON3A::IsExcellentRerollMix(pRecipe->m_iMixID) || !(rSource.m_dwSpecialItem & SEASON3A::RCP_SP_EXCELLENT))
+            return false;
+        return !IsDistillableItem(rItem) || rItem.m_iExcellentCount >= SEASON3A::EXCELLENT_REROLL_ALL_OPTIONS;
+    }
 }
 
 using namespace SEASON3A;
@@ -443,6 +453,7 @@ BOOL CMixRecipes::CheckRecipeSub(std::vector<MIX_RECIPE*>::iterator iter, int iN
                 && !(bAncientJewelMix && ((*iter)->m_MixSources[j].m_dwSpecialItem & RCP_SP_EXCELLENT)
                      && pMixItems[i].m_iExcellentCount < ANCIENT_JEWEL_MIN_EXCELLENT_OPTIONS)
                 && !RefusesForExcellentDust(*iter, pMixItems[i])
+                && !RefusesForExcellentReroll(*iter, (*iter)->m_MixSources[j], pMixItems[i])
                 )
             {
                 if (pMixItems[i].m_iTestCount >= (*iter)->m_MixSources[j].m_iCountMax)
@@ -558,6 +569,7 @@ int CMixRecipes::CheckRecipeSimilaritySub(std::vector<MIX_RECIPE*>::iterator ite
                 && !(bAncientJewelMix && ((*iter)->m_MixSources[j].m_dwSpecialItem & RCP_SP_EXCELLENT)
                      && pMixItems[i].m_iExcellentCount < ANCIENT_JEWEL_MIN_EXCELLENT_OPTIONS)
                 && !RefusesForExcellentDust(*iter, pMixItems[i])
+                && !RefusesForExcellentReroll(*iter, (*iter)->m_MixSources[j], pMixItems[i])
                 )
             {
                 if (IsChaosJewel(pMixItems[i])) iFindPoint = 1;
@@ -1107,8 +1119,11 @@ void CMixRecipes::CalcMixReqZen(int iNumMixItems, CMixItem* pMixItems)
         {
             iItemType = SI_Defense;
         }
-        m_dwRequiredZen = g_pUIJewelHarmonyinfo->GetHarmonyJewelOptionInfo(iItemType,
-            pMixItems[0].m_wHarmonyOption).Zen[pMixItems[0].m_wHarmonyOptionLevel];
+        // MU Moldova: the bmd has levels 0-13; an Essence of the Boss (level 15) has no price here.
+        const WORD wHarmonyLevel = pMixItems[0].m_wHarmonyOptionLevel;
+        m_dwRequiredZen = wHarmonyLevel < 14
+            ? g_pUIJewelHarmonyinfo->GetHarmonyJewelOptionInfo(iItemType, pMixItems[0].m_wHarmonyOption).Zen[wHarmonyLevel]
+            : 0;
     }
     break;
     default:

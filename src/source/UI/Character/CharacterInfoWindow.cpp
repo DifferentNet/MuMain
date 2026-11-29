@@ -971,7 +971,7 @@ void mu::ui::window::CCharacterInfoWindow::BuildAttributeLines()
 
     int rlevel = pWeaponRight->Level;
 
-    if (rlevel >= pWeaponRight->Jewel_Of_Harmony_OptionLevel)
+    if (IsHarmonyOptionActive(rlevel, pWeaponRight->Jewel_Of_Harmony_OptionLevel))
     {
         g_pUIJewelHarmonyinfo->GetStrengthenCapability(&SC_r, pWeaponRight, 1);
 
@@ -985,7 +985,7 @@ void mu::ui::window::CCharacterInfoWindow::BuildAttributeLines()
 
     int llevel = pWeaponLeft->Level;
 
-    if (llevel >= pWeaponLeft->Jewel_Of_Harmony_OptionLevel)
+    if (IsHarmonyOptionActive(llevel, pWeaponLeft->Jewel_Of_Harmony_OptionLevel))
     {
         g_pUIJewelHarmonyinfo->GetStrengthenCapability(&SC_l, pWeaponLeft, 1);
 
@@ -1003,14 +1003,14 @@ void mu::ui::window::CCharacterInfoWindow::BuildAttributeLines()
 
     int iRightLevel = pWeaponRight->Level;
 
-    if (iRightLevel >= pWeaponRight->Jewel_Of_Harmony_OptionLevel)
+    if (IsHarmonyOptionActive(iRightLevel, pWeaponRight->Jewel_Of_Harmony_OptionLevel))
     {
         g_pUIJewelHarmonyinfo->GetStrengthenCapability(&rightinfo, pWeaponRight, 1);
     }
 
     int iLeftLevel = pWeaponLeft->Level;
 
-    if (iLeftLevel >= pWeaponLeft->Jewel_Of_Harmony_OptionLevel)
+    if (IsHarmonyOptionActive(iLeftLevel, pWeaponLeft->Jewel_Of_Harmony_OptionLevel))
     {
         g_pUIJewelHarmonyinfo->GetStrengthenCapability(&leftinfo, pWeaponLeft, 1);
     }
@@ -1032,7 +1032,7 @@ void mu::ui::window::CCharacterInfoWindow::BuildAttributeLines()
 
         int eqlevel = pItem->Level;
 
-        if (eqlevel >= pItem->Jewel_Of_Harmony_OptionLevel)
+        if (IsHarmonyOptionActive(eqlevel, pItem->Jewel_Of_Harmony_OptionLevel))
         {
             g_pUIJewelHarmonyinfo->GetStrengthenCapability(&defenseinfo, pItem, 2);
         }
@@ -1282,7 +1282,7 @@ void mu::ui::window::CCharacterInfoWindow::BuildAttributeLines()
     for (int j = 0; j < MAX_EQUIPMENT; ++j)
     {
         int TempLevel = CharacterMachine->Equipment[j].Level;
-        if (TempLevel >= CharacterMachine->Equipment[j].Jewel_Of_Harmony_OptionLevel)
+        if (IsHarmonyOptionActive(TempLevel, CharacterMachine->Equipment[j].Jewel_Of_Harmony_OptionLevel))
         {
             StrengthenCapability SC;
 
@@ -1553,7 +1553,7 @@ void mu::ui::window::CCharacterInfoWindow::BuildAttributeLines()
         {
             int TempLevel = CharacterMachine->Equipment[j].Level;
 
-            if (TempLevel >= CharacterMachine->Equipment[j].Jewel_Of_Harmony_OptionLevel)
+            if (IsHarmonyOptionActive(TempLevel, CharacterMachine->Equipment[j].Jewel_Of_Harmony_OptionLevel))
             {
                 StrengthenCapability SC;
                 g_pUIJewelHarmonyinfo->GetStrengthenCapability(&SC, &CharacterMachine->Equipment[j], 1);
