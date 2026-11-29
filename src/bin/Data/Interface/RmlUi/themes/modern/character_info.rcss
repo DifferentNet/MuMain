@@ -246,3 +246,27 @@
 	#panel .chainfo-btn-advstats { left: 173px; }
 	#panel .chainfo-btn-titles { left: 223px; }
 }
+
+/* ---- Grand button (round 34) ----
+   On phones, with Grand Resets (#panel.grand), a sixth button at the row's end opens the Grand Reset shop
+   (/grshop), legacy's layout (themes/legacy/character_info.rcss): with the Pet button six 40-wide buttons 4 apart at
+   15, 59, 103, 147, 191, 235; without it the 44-wide ones 50 apart and the Grand button at 223. PCs never show it. */
+.chainfo-btn-grand { display: none; }
+@media (theme: mobile) {
+	#panel.grand .chainfo-btn-grand { display: block; height: 32px; bottom: 7px; line-height: 32px; }
+	#panel.grand .chainfo-btn-exit, #panel.grand .chainfo-btn-quest, #panel.grand .chainfo-btn-pet,
+	#panel.grand .chainfo-btn-advstats, #panel.grand .chainfo-btn-titles, #panel.grand .chainfo-btn-grand { width: 40px; }
+	#panel.grand .chainfo-btn-exit { left: 15px; }
+	#panel.grand .chainfo-btn-quest { left: 59px; }
+	#panel.grand .chainfo-btn-pet { left: 103px; }
+	#panel.grand .chainfo-btn-advstats { left: 147px; }
+	#panel.grand .chainfo-btn-titles { left: 191px; }
+	#panel.grand .chainfo-btn-grand { left: 235px; }
+	#panel.grand.no-pet .chainfo-btn-exit, #panel.grand.no-pet .chainfo-btn-quest, #panel.grand.no-pet .chainfo-btn-advstats,
+	#panel.grand.no-pet .chainfo-btn-titles, #panel.grand.no-pet .chainfo-btn-grand { width: 44px; }
+	#panel.grand.no-pet .chainfo-btn-exit { left: 23px; }
+	#panel.grand.no-pet .chainfo-btn-quest { left: 73px; }
+	#panel.grand.no-pet .chainfo-btn-advstats { left: 123px; }
+	#panel.grand.no-pet .chainfo-btn-titles { left: 173px; }
+	#panel.grand.no-pet .chainfo-btn-grand { left: 223px; }
+}
