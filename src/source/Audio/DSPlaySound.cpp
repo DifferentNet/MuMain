@@ -39,6 +39,14 @@ HRESULT ReleaseBuffer(int bufferId)
     return S_OK;
 }
 
+void UnloadMapSound(int bufferId)
+{
+    if (g_platformAudio != nullptr)
+    {
+        g_platformAudio->UnloadUntilPlayed(static_cast<ESound>(bufferId));
+    }
+}
+
 HRESULT PlayBuffer(ESound bufferId, OBJECT* object, BOOL looped)
 {
 #ifdef _EDITOR

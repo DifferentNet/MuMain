@@ -558,6 +558,101 @@ TEST_CASE("a sound put off until its first play and released is not loaded later
     std::filesystem::remove_all(testDirectory);
 }
 
+TEST_CASE("a map sound unloaded on a world change loads again at its next play on the web [audio][load]")
+{
+    auto backend = std::make_unique<mu::MiniAudioBackend>();
+    InitNoDeviceEngine(*backend);
+    backend->m_putOffUntilPlayed = true;
+    const std::filesystem::path testDirectory = CreateMusicAsset();
+    const std::wstring file = (testDirectory / "Data" / "Music" / "track.wav").wstring();
+    constexpr ESound soundId = SOUND_WIND01;
+    const int soundIndex = static_cast<int>(soundId);
+
+    backend->LoadSound(soundId, file.c_str(), 2, true);
+    CHECK(backend->PlaySound(soundId, nullptr, false));
+    REQUIRE(backend->m_soundLoaded[soundIndex]);
+    CHECK(backend->m_soundFilesLoaded == 1);
+
+    backend->UnloadUntilPlayed(soundId);
+    CHECK_FALSE(backend->m_soundLoaded[soundIndex]);
+    CHECK(backend->m_loadedChannels[soundIndex] == 0);
+    CHECK(backend->m_putOffSounds[soundIndex].file == file);
+
+    // Another map's monster with this sound comes on the new map: it still sounds, loaded with its old settings.
+    CHECK(backend->PlaySound(soundId, nullptr, false));
+    REQUIRE(backend->m_soundLoaded[soundIndex]);
+    CHECK(backend->m_soundFilesLoaded == 2);
+    CHECK(backend->m_loadedChannels[soundIndex] == 2);
+    CHECK(backend->m_sound3DEnabled[soundIndex]);
+    CHECK(ma_sound_is_playing(&backend->m_sounds[soundIndex][0]));
+
+    backend->Shutdown();
+    std::filesystem::remove_all(testDirectory);
+}
+
+TEST_CASE("a map sound put off and never played stays put off on a world change [audio][load]")
+{
+    auto backend = std::make_unique<mu::MiniAudioBackend>();
+    InitNoDeviceEngine(*backend);
+    backend->m_putOffUntilPlayed = true;
+    const std::filesystem::path testDirectory = CreateMusicAsset();
+    const std::wstring file = (testDirectory / "Data" / "Music" / "track.wav").wstring();
+    constexpr ESound soundId = SOUND_WIND01;
+    const int soundIndex = static_cast<int>(soundId);
+
+    backend->LoadSound(soundId, file.c_str(), 1, false);
+    backend->UnloadUntilPlayed(soundId);
+    CHECK(backend->m_putOffSounds[soundIndex].file == file);
+    CHECK(backend->PlaySound(soundId, nullptr, false));
+    CHECK(backend->m_soundLoaded[soundIndex]);
+
+    backend->Shutdown();
+    std::filesystem::remove_all(testDirectory);
+}
+
+TEST_CASE("the PC and the eager sounds keep a map sound loaded on a world change [audio][load]")
+{
+    auto backend = std::make_unique<mu::MiniAudioBackend>();
+    InitNoDeviceEngine(*backend);
+    const std::filesystem::path testDirectory = CreateMusicAsset();
+    const std::wstring file = (testDirectory / "Data" / "Music" / "track.wav").wstring();
+
+    backend->m_putOffUntilPlayed = false;
+    backend->LoadSound(SOUND_WIND01, file.c_str(), 1, false);
+    REQUIRE(backend->m_soundLoaded[static_cast<int>(SOUND_WIND01)]);
+    backend->UnloadUntilPlayed(SOUND_WIND01);
+    CHECK(backend->m_soundLoaded[static_cast<int>(SOUND_WIND01)]);
+
+    backend->m_putOffUntilPlayed = true;
+    backend->LoadSound(SOUND_CLICK01, file.c_str(), 1, false);
+    REQUIRE(backend->m_soundLoaded[static_cast<int>(SOUND_CLICK01)]);
+    backend->UnloadUntilPlayed(SOUND_CLICK01);
+    CHECK(backend->m_soundLoaded[static_cast<int>(SOUND_CLICK01)]);
+
+    backend->Shutdown();
+    std::filesystem::remove_all(testDirectory);
+}
+
+TEST_CASE("a map sound unloaded on a world change and then released is not loaded later [audio][load]")
+{
+    auto backend = std::make_unique<mu::MiniAudioBackend>();
+    InitNoDeviceEngine(*backend);
+    backend->m_putOffUntilPlayed = true;
+    const std::filesystem::path testDirectory = CreateMusicAsset();
+    const std::wstring file = (testDirectory / "Data" / "Music" / "track.wav").wstring();
+    constexpr ESound soundId = SOUND_WIND01;
+
+    backend->LoadSound(soundId, file.c_str(), 1, false);
+    CHECK(backend->PlaySound(soundId, nullptr, false));
+    backend->UnloadUntilPlayed(soundId);
+    backend->ReleaseSound(soundId);
+    CHECK_FALSE(backend->PlaySound(soundId, nullptr, false));
+    CHECK_FALSE(backend->m_soundLoaded[static_cast<int>(soundId)]);
+
+    backend->Shutdown();
+    std::filesystem::remove_all(testDirectory);
+}
+
 TEST_CASE("a 2D sound skips the spatializer and the pitch stage, a 3D one keeps the spatializer [audio][flags]")
 {
     auto backend = std::make_unique<mu::MiniAudioBackend>();

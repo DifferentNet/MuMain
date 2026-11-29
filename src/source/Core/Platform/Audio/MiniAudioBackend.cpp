@@ -313,6 +313,7 @@ void MiniAudioBackend::LoadSlot(int bufIdx, const wchar_t* filename, int channel
     // Record how many slots were actually initialised so that
     // PlaySound/StopSound/AllStopSound never touch uninitialized ma_sound handles.
     m_loadedChannels[bufIdx] = numChannels;
+    m_loadedSounds[bufIdx] = {named ? filename : L"", channels, enable3D, false, true};
     ++m_soundFilesLoaded;
     NoteSoundLoads();
 }
@@ -653,6 +654,31 @@ void MiniAudioBackend::ReleaseSound(ESound buffer)
 }
 
 // ---------------------------------------------------------------------------
+// UnloadUntilPlayed -- a world change's release of a sound the old map loaded for itself (MapManager.cpp,
+// Audio::MapSoundSlots). A loaded sound that would wait for its first play if it were loaded now
+// (LoadsAtFirstPlay: on the web, all but EagerSounds and the files only the web server has) lets its
+// samples go and waits again, so its next play loads it once more. A map's Load() loads sounds the next map
+// may still play (Kanturu's monsters in the Refinery Tower, the Dark Elf's in Balgass' Refuge, Devil
+// Square's from other maps), and ReleaseSound silenced them for good. A put-off or waiting sound stays as
+// it is. The PC (no LoadsAtFirstPlay) keeps every sound loaded, as before.
+// ---------------------------------------------------------------------------
+void MiniAudioBackend::UnloadUntilPlayed(ESound buffer)
+{
+    const int buf = static_cast<int>(buffer);
+    if (buf < 0 || buf >= static_cast<int>(MAX_BUFFER) || !m_initialized || !m_soundLoaded[buf])
+    {
+        return;
+    }
+    PutOffSound load = m_loadedSounds[buf];
+    if (load.file.empty() || !LoadsAtFirstPlay(buf, SoundFilePath(load.file.c_str())))
+    {
+        return;
+    }
+    UnloadSlot(buf);
+    m_putOffSounds[buf] = std::move(load);
+}
+
+// ---------------------------------------------------------------------------
 // UnloadSlot -- uninit a loaded slot's channels (only those LoadSound() initialised), let its
 // samples go and reset the slot. Nothing for a slot that isn't loaded.
 // ---------------------------------------------------------------------------
@@ -673,6 +699,7 @@ void MiniAudioBackend::UnloadSlot(int buf)
     m_activeChannel[buf] = 0;
     m_sound3DEnabled[buf] = false;
     m_loadedChannels[buf] = 0;
+    m_loadedSounds[buf] = {};
     SetSoundObject(buf, nullptr);
 }
 

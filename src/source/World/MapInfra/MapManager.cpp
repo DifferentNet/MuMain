@@ -38,13 +38,15 @@ CMapManager gMapManager;
 
 namespace
 {
-// The sounds the previous map loaded for itself that the new one (CMapManager::Load) didn't: released, so
-// that only the current map's stay decoded (Audio::MapSoundSlots).
+// The sounds the previous map loaded for itself that the new one (CMapManager::Load) didn't: on the web
+// their samples go and they load again at their next play (Audio::MapSoundSlots, UnloadMapSound), so that
+// only the current map's stay decoded and a monster from another map (Devil Square, Kanturu's Refinery
+// Tower) still sounds. The PC keeps them loaded.
 void ReleaseSoundsOfLeftMap()
 {
     for (const ESound slot : Audio::MapSoundSlots::Instance().EndMapLoad())
     {
-        ReleaseBuffer(slot);
+        UnloadMapSound(slot);
     }
 }
 } // namespace

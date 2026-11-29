@@ -51,6 +51,7 @@ public:
     void StopSound(ESound buffer, bool resetPosition) override;
     void AllStopSound() override;
     void ReleaseSound(ESound buffer) override;
+    void UnloadUntilPlayed(ESound buffer) override;
     void Set3DSoundPosition() override;
     void SetVolume(ESound buffer, long vol) override;
     void SetMasterVolume(long vol) override;
@@ -172,6 +173,9 @@ private:
         bool untilPlayed = false;
     };
     std::array<PutOffSound, MAX_BUFFER> m_putOffSounds{};
+    // The load of each loaded slot (`loop` false, `untilPlayed` true), so that UnloadUntilPlayed can put it
+    // off again; empty where the slot isn't loaded.
+    std::array<PutOffSound, MAX_BUFFER> m_loadedSounds{};
     // Loads that read and decoded their file, and loads put off until the sound's first play, since the start.
     std::size_t m_soundFilesLoaded = 0;
     std::size_t m_soundLoadsPutOff = 0;
