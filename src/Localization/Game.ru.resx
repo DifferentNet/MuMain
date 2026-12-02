@@ -14667,6 +14667,12 @@
   <data name="SkyNetBoxRoom" xml:space="preserve">
     <value>Откроется, если в инвентаре есть место под любой приз</value>
   </data>
+  <data name="SantaGiftPrizes" xml:space="preserve">
+    <value>Один приз: камни, Box of Kundun от +3 до +5 или Jewel of Ancient</value>
+  </data>
+  <data name="SantaGiftTitle" xml:space="preserve">
+    <value>30 открытых подарков — титул «Зимний охотник»</value>
+  </data>
   <data name="SealOfAscensionExperience" xml:space="preserve">
     <value>+50%% опыта на 2 часа игры</value>
   </data>

@@ -5384,9 +5384,18 @@ static void RenderItemInfo(const UI::Scaling::Transform& screen, int sx, int sy,
     }
     else if (ip->Type == ITEM_CHRISTMAS_STAR)
     {
-        mu_swprintf(TextList[TextNum], L"%ls", I18N::Game::FireworksWillAppearOnceThrownInTheField);
-        TextListColor[TextNum] = TEXT_COLOR_BLUE;
-        TextNum++;
+        // MU Moldova: the Christmas Star is Santa's Gift of the winter event in Santa Village, opened by dropping it like
+        // the SkyNet Box (server add-on SantaVillage/SantaGift.cs, server/docs/santa-village.md).
+        mu_swprintf(TextList[TextNum], L"%ls", I18N::Game::SkyNetBoxOpen);
+        TextListColor[TextNum] = TEXT_COLOR_YELLOW; TextBold[TextNum] = false; TextNum++;
+        mu_swprintf(TextList[TextNum], L"%ls", I18N::Game::SantaGiftPrizes);
+        TextListColor[TextNum] = TEXT_COLOR_BLUE; TextBold[TextNum] = false; TextNum++;
+        mu_swprintf(TextList[TextNum], L"%ls", I18N::Game::SkyNetBoxBank);
+        TextListColor[TextNum] = TEXT_COLOR_WHITE; TextBold[TextNum] = false; TextNum++;
+        mu_swprintf(TextList[TextNum], L"%ls", I18N::Game::SkyNetBoxRoom);
+        TextListColor[TextNum] = TEXT_COLOR_WHITE; TextBold[TextNum] = false; TextNum++;
+        mu_swprintf(TextList[TextNum], L"%ls", I18N::Game::SantaGiftTitle);
+        TextListColor[TextNum] = TEXT_COLOR_GREEN; TextBold[TextNum] = false; TextNum++;
     }
     else if (ip->Type == ITEM_GAME_MASTER_TRANSFORMATION_RING)
     {

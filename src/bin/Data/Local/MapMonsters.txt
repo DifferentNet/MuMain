@@ -594,3 +594,13 @@
 81 572
 81 575
 81 576
+# Added by hand 2026-12-02: the winter event in Santa Village (server add-on SantaVillage/, server/docs/santa-village.md)
+# spawns these itself, so the server's spawns don't have them: Santa Claus 465, the snowmen's Evil Goblin 466, Evil
+# Santa 476 and Wicked Snowman 477 in the village, and the Little Santa (470) in Lorencia and Devias towns.
+# make_map_files.py --monsters-out keeps this block.
+0 470
+2 470
+62 465
+62 466
+62 476
+62 477

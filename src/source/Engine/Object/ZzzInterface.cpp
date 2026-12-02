@@ -1825,15 +1825,10 @@ void Action(CHARACTER* c, OBJECT* o, bool Now)
 				}
 				else if (monsterIndex >= MONSTER_LITTLE_SANTA_YELLOW && monsterIndex <= MONSTER_LITTLE_SANTA_PINK)
 				{
+					// MU Skynet: the server's Little Santas heal and buff nobody (in the towns they take players to Santa
+					// Village, in the village they say a word), so the client no longer claims "Health/Mana has been
+					// recovered of 100%" on its own; whatever happens comes from the server.
 					SocketClient->ToGameServer()->SendTalkToNpcRequest(CharactersClient[TargetNpc].Key);
-
-					wchar_t temp[128] = { 0 };
-					if (monsterIndex == MONSTER_LITTLE_SANTA_RED)
-						mu_swprintf(temp, I18N::Game::HealthHasBeenRecoveredOf100, 100);
-					else if (monsterIndex == MONSTER_LITTLE_SANTA_BLUE)
-						mu_swprintf(temp, I18N::Game::ManaHasBeenRecoveredOf100, 100);
-
-					g_pSystemLogBox->AddText(temp, mu::ui::window::TYPE_SYSTEM_MESSAGE);
 				}
 				else if (monsterIndex == MONSTER_DELGADO || monsterIndex == MONSTER_LUGARD ||
 					monsterIndex == MONSTER_MARKET_UNION_MEMBER_JULIA || monsterIndex == MONSTER_DAVID)
