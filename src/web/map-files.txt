@@ -2801,10 +2801,11 @@
 52 Data/NPC/talilor_talbe_pillar.OZJ
 52 Data/NPC/tailor_chair.OZJ
 52 Data/NPC/machine_of_tailor.OZJ
-# 2026-12-02, the winter event in Santa Village (server/docs/santa-village.md): the models of the monsters the add-on
-# spawns in the village (Evil Santa 476, Evil Goblin 466, Wicked Snowman 477), which the spawns don't have, the
-# village's mini map markers (scripts/minimap-spots.py), and the red Little Santa (470, MODEL_LITTLESANTA + 2: the
-# model with its third texture) the add-on puts in Lorencia and Devias towns.
+# 2026-12-02, the winter event in Santa Village (server/docs/santa-village.md): the models and sounds of the monsters
+# the add-on spawns in the village (Evil Santa 476, Evil Goblin 466, Wicked Snowman 477) and of its Santa Claus (465,
+# MODEL_XMAS2008_SANTA_NPC), which the spawns don't have, the village's mini map markers (scripts/minimap-spots.py),
+# and the red Little Santa (470, MODEL_LITTLESANTA + 2: the model with its third texture) the add-on puts in Lorencia
+# and Devias towns.
 63 Data/Monster/Monster156.bmd
 63 Data/Monster/badsanta.OZJ
 63 Data/Monster/badsanta_baggage.OZJ
@@ -2821,6 +2822,28 @@
 63 Data/Local/Eng/Minimap/Minimap_World63_eng.bmd
 63 Data/Local/Por/Minimap/Minimap_World63_por.bmd
 63 Data/Local/Spn/Minimap/Minimap_World63_spn.bmd
+63 Data/NPC/npcsanta.bmd
+63 Data/NPC/santa.OZJ
+63 Data/NPC/santa_baggage.OZJ
+63 Data/NPC/santa_circle.OZJ
+63 Data/Sound/xmas/DarkSanta_Idle01.wav
+63 Data/Sound/xmas/DarkSanta_Idle02.wav
+63 Data/Sound/xmas/DarkSanta_Walk01.wav
+63 Data/Sound/xmas/DarkSanta_Walk02.wav
+63 Data/Sound/xmas/DarkSanta_Attack01.wav
+63 Data/Sound/xmas/DarkSanta_Damage01.wav
+63 Data/Sound/xmas/DarkSanta_Damage02.wav
+63 Data/Sound/xmas/DarkSanta_Death01.wav
+63 Data/Sound/xmas/SnowMan_Walk01.wav
+63 Data/Sound/xmas/SnowMan_Attack01.wav
+63 Data/Sound/xmas/SnowMan_Attack02.wav
+63 Data/Sound/xmas/SnowMan_Damage01.wav
+63 Data/Sound/xmas/SnowMan_Death01.wav
+63 Data/Sound/mGoblin1.wav
+63 Data/Sound/mGoblin2.wav
+63 Data/Sound/mGoblinAttack1.wav
+63 Data/Sound/mGoblinAttack2.wav
+63 Data/Sound/mGoblinDie.wav
 1 Data/NPC/xmassanta.bmd
 1 Data/NPC/xmassanta3.OZJ
 3 Data/NPC/xmassanta.bmd
