@@ -538,7 +538,7 @@
 478	1	"Delgado"	
 // Å©¸®½º¸¶½ºÀÌº¥Æ® NPC Ãß°¡(±¹³» Àû¿ë Ãß°¡)			
 465	1	"Santa Claus"	
-466	1	"Cursed Goblin"	
+466	1	"Evil Goblin"	
 467	1	"Snowman"	
 468	1	"Dasher"	
 469	1	"Kermit"	
@@ -548,8 +548,8 @@
 473	1	"Donner"	
 474	1	"Vixen"	
 475	1	"Blitzen"	
-476	1	"Cursed Santa"	
-477	1	"Transformed Snowman"	
+476	1	"Evil Santa"	
+477	1	"Wicked Snowman"	
 // PKÇÊµå ¸ó½ºÅÍ NPC Ãß°¡			
 479	1	"Doorkeeper Titus"	
 480	1	"Zombie Fighter"	

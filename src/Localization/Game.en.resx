@@ -15090,6 +15090,14 @@
   <data name="SkyNetBoxRoom" xml:space="preserve">
     <value>Opens only with inventory room for any prize</value>
   </data>
+  <data name="SantaGiftPrizes" xml:space="preserve">
+    <value>One prize: jewels, Box of Kundun +3 to +5 or Jewel of Ancient</value>
+    <comment>Tooltip of Santa's Gift (14:51, winter event in Santa Village): what it gives</comment>
+  </data>
+  <data name="SantaGiftTitle" xml:space="preserve">
+    <value>30 opened gifts give the title Winter Hunter</value>
+    <comment>Tooltip of Santa's Gift: the account title for 30 gifts</comment>
+  </data>
   <data name="SealOfAscensionExperience" xml:space="preserve">
     <value>+50%% experience for 2 hours of play</value>
   </data>

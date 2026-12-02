@@ -538,7 +538,7 @@
 478	1	"Delgado"
 // ???????? NPC ??(?? ?? ??)		
 465	1	"Santa"
-466	1	"Lich Maldito"
+466	1	"Goblin Malvado"
 467	1	"Hombre de nieve"
 468	1	"Brioso"
 469	1	"Kermit"
@@ -548,8 +548,8 @@
 473	1	"Trueno"
 474	1	"Juguetón"
 475	1	"Relámpago"
-476	1	"Santa Maldito"
-477	1	"Hombre de nieve transformado"
+476	1	"Santa Malvado"
+477	1	"Muñeco de Nieve Malvado"
 // PK?? ??? NPC ??		
 479	1	"Portero Titus"
 480	1	"Luchador Zombie"

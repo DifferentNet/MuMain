@@ -44,7 +44,9 @@ With --monsters-out it also writes src/bin/Data/Local/MapMonsters.txt, "<map> <m
 /play on a computer, not on a phone or tablet (Engine/Monsters/MonsterPreload.cpp, config.ini
 [Render] PreloadMonsters). A type whose model the client doesn't have (a model file the trace names,
 or a Kalima one's by its number, missing from --root) or that the trace doesn't know is left out: the
-client would open nothing for it.
+client would open nothing for it. Monsters a server add-on spawns by itself (the winter event's) aren't
+in the spawns: they go at the list's end from a line starting "# Added by hand", which a new list keeps
+like --out's, without the pairs the made lines have already.
 """
 import argparse
 import collections
@@ -249,9 +251,14 @@ def main():
                  "# \"<map> <monster>\"."]
         lines.extend(f"{number} {monster}" for number in sorted(monsters_of_map)
                      for monster in sorted(monsters_of_map[number]))
+        made_pairs = {line for line in lines if not line.startswith("#")}
+        kept_pairs = [line for line in hand_block(args.monsters_out) if line.strip() not in made_pairs]
+        made_count = len(lines) - 3
+        lines.extend(kept_pairs)
         with open(args.monsters_out, "w", encoding="utf-8", newline="\n") as out:
             out.write("\n".join(lines) + "\n")
-        print(f"{args.monsters_out}: {len(lines) - 3} lines for {len(monsters_of_map)} maps")
+        print(f"{args.monsters_out}: {made_count} lines for {len(monsters_of_map)} maps, "
+              f"and {len(kept_pairs)} lines of the block added by hand")
         if without_model:
             print(f"Left out of it, their model file is missing: {sorted(without_model)}")
     if untraced:

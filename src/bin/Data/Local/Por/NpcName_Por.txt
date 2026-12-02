@@ -538,7 +538,7 @@
 478	1	"Delgado"
 // ???????? NPC ??(?? ?? ??)		
 465	1	"Papai Noel"
-466	1	"Goblin amaldiçoado"
+466	1	"Goblin Maligno"
 467	1	"Homem de neve"
 468	1	"Corredora"
 469	1	"Kermit"
@@ -548,8 +548,8 @@
 473	1	"Trovão"
 474	1	"Raposa"
 475	1	"Relâmpado"
-476	1	"Papai Noel Amaldiçoado"
-477	1	"Homem de neve transformado"
+476	1	"Papai Noel Maligno"
+477	1	"Boneco de Neve Malvado"
 // PK?? ??? NPC ??		
 479	1	"Porteiro Titus"
 480	1	"Lutador zumbi"
